@@ -89,20 +89,20 @@ class Pages(unittest.TestCase):
         p = page("Albums/Steely Dan - Aja - Credits")
         self.assertTrue(p.startswith("---\nalbum: Steely Dan - Aja\n---\n"))
         self.assertIn("[3 people appear elsewhere](<Albums/Steely Dan - Aja - Other Appearances>)", p)
-        self.assertIn("[Steve Gadd](<People/Steve Gadd>) *Drums \\[2, 5\\]*", p)
+        self.assertIn("[Steve Gadd](<People/Steve Gadd>) <small>*(Drums \\[2, 5\\])*</small>", p)
 
     def test_band_plays_the_whole_album(self):
         """Walter Becker is credited on one track of Aja, but he's in the band:
         no track numbers. Steve Gadd, a guest, keeps his."""
         p = page("Albums/Steely Dan - Aja - Credits")
-        self.assertIn("Walter Becker *Bass*", p)
-        self.assertIn("*Drums \\[2, 5\\]*", p)
+        self.assertIn("Walter Becker <small>*(Bass)*</small>", p)
+        self.assertIn("*(Drums \\[2, 5\\])*", p)
 
     def test_other_appearances(self):
         p = page("Albums/Steely Dan - Aja - Other Appearances")
-        self.assertIn("**[Steve Gadd](<People/Steve Gadd>)** *Drums*", p)
-        self.assertIn("◉ [Mingus](<Albums/Joni Mitchell - Mingus>) *Drums*", p)
-        self.assertIn("♪ {{track|number=3|album=Steely Dan - Gaucho}} *Drums*", p)
+        self.assertIn("**[Steve Gadd](<People/Steve Gadd>)** <small>*(Drums)*</small>", p)
+        self.assertIn("◉ [Mingus](<Albums/Joni Mitchell - Mingus>) <small>*(Drums)*</small>", p)
+        self.assertIn("♪ {{track|number=3|album=Steely Dan - Gaucho}} <small>*(Drums)*</small>", p)
 
     def test_tracks_page(self):
         p = page("Albums/Steely Dan - Aja - Tracks")

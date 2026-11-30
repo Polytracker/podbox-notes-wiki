@@ -25,6 +25,7 @@ import time
 
 from . import ab
 from . import show
+import credits as cr
 import ids
 import liner_notes as ln
 
@@ -185,10 +186,20 @@ def dc_albums(dcid, site, note=lambda s: None):
         note(f"page {page} of {pages}")
 
 
-def discographies(artists, session=None, mb=None, dc=None, refresh_days=180, say=show.info):
+def missing(albums, own):
+    """How many of the studio albums you own, {rg id: folded title}, a list lacks."""
+    ids_, titles_ = {r.get("id") for r in albums or []}, {cr.fold(r.get("title") or "") for r in albums or []}
+    return sum(1 for rg, t in own.items() if rg not in ids_ and t not in titles_)
+
+
+def discographies(artists, session=None, mb=None, dc=None, refresh_days=180, say=show.info, own=None):
     """{album artist: [{id, title, year}]} for {album artist: {mbid, qid, dcid}}.
-    With no sites, only what was saved."""
-    out, due, guessed = {}, {}, set()
+    With no sites, only what was saved. `own` is {album artist: {rg id: folded
+    title}}, the studio albums you own (from the saved releases): a list that
+    lacks some of them is short, and MusicBrainz is asked for its own, kept
+    when it has more of them (Joe, 29 Nov)."""
+    out, due, guessed, short = {}, {}, set(), set()
+    own = own or {}
     for tag, a in artists.items():
         key = _disc_key(a)
         if not key:
@@ -197,12 +208,31 @@ def discographies(artists, session=None, mb=None, dc=None, refresh_days=180, say
         if saved:
             out[tag] = saved.get("albums")
         fresh = saved and _age_days(saved) < refresh_days
-        if session is not None and fresh and saved.get("source") == "discogs":
+        if session is not None and saved and saved.get("source") != "musicbrainz" and a.get("mbid") \
+                and missing(saved.get("albums"), own.get(tag) or {}):
+            short.add(tag)                      # short: MusicBrainz may have the rest
+        elif session is not None and fresh and saved.get("source") == "discogs":
             guessed.add(tag)                    # Discogs' list was a guess: Wikidata may have better
             due[tag] = dict(a)
         elif session is not None and not fresh:
             due[tag] = dict(a)
-    say(f"{len(out)} already saved, {len(due)} to look up")
+    say(f"{len(out)} already saved, {len(due)} to look up, {len(short)} short")
+    busy = 0
+    if short and mb is not None:
+        bar = show.Bar("Short lists, from MusicBrainz", len(short))
+        filled = 0
+        for tag in sorted(short):
+            bar.update(note=tag)
+            if busy >= BUSY_MAX:
+                continue
+            got = mb_albums(artists[tag]["mbid"], session)
+            busy = busy + 1 if got is None else 0
+            if got and missing(got, own.get(tag) or {}) < missing(out.get(tag), own.get(tag) or {}):
+                out[tag] = _save_disc(dict(artists[tag]), got, "musicbrainz")
+                filled += 1
+        bar.close(f"{filled} filled")
+        if busy >= BUSY_MAX:
+            show.warn("MusicBrainz isn't answering: the short lists are looked at again next run")
     if not due:
         return out
     with show.Spinner(f"Asking Wikidata for {len(due)} artists' studio albums"):

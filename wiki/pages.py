@@ -14,7 +14,7 @@ it names in running text, for the Mentioned In lists, which are added last.
 import re
 from collections import defaultdict
 
-from . import md
+from . import md, roles as rl
 from . import ab
 from . import graph
 from . import show
@@ -88,6 +88,7 @@ class Library:
         self.discs = discs          # album artist tag -> lookups.discographies() list
         self.folders = folders      # folder -> liner_notes.py's saved tags
         self.full_album = self.full_bio = False   # point 12: Basic unless the settings say Full
+        self.own_albums = False     # artists' own albums in Other Appearances and Mentioned In
         names = {}
         for tag, place in w.artist_page.items():
             names[tag] = place
@@ -133,6 +134,21 @@ class Library:
 
     def title(self, k):
         return self.lib[k]["album"]
+
+    def insider(self, root, k):
+        """Whether a person is album k's own artist or one of its members, by
+        who's-who or, for an entry the sites never joined, by name."""
+        ins = self.g.insiders.get(k, ())
+        if root in ins:
+            return True
+        name = cr.fold(self.g.name.get(root, ""))
+        return bool(name) and (name == cr.fold(self.lib[k]["artist"])
+                               or any(name == cr.fold(self.g.name.get(r, "")) for r in ins))
+
+    def owner(self, k):
+        """The album artist (page tag) album k belongs to."""
+        a = self.lib[k]["artist"]
+        return self.canon.get(a, a)
 
     def multi_disc(self, k):
         return len({t[0] for t in self.lib[k]["tracks"]}) > 1
@@ -256,7 +272,10 @@ def other_rows(lib, root, k):
     for k2 in sorted(g.appear.get(root, {}), key=order):
         if k2 == k or k2 not in lib.lib:
             continue
-        if cr.fold(lib.lib[k2]["artist"]) == this_artist and root in g.insiders.get(k2, ()):
+        if lib.own_albums:
+            if cr.fold(lib.lib[k2]["artist"]) == this_artist and root in g.insiders.get(k2, ()):
+                continue
+        elif lib.insider(root, k2):             # their own band's or their own albums (Joe, 29 Nov)
             continue
         how = g.appear[root][k2]
         whole = any(t is None for _, t in how)
@@ -304,9 +323,9 @@ def other_appearances_page(lib, k, people):
     for root, name, roles, rows in people:
         start = len(p.lines)
         p.lines.append(" ".join(x for x in (f"**{lib.person(root, name)}**",
-                                            md.dim(md.text(", ".join(roles)))) if x))
+                                            rl.shown(", ".join(roles), lib.lib[k]["artist"])) if x))
         for k2, i, how in rows:
-            role = md.dim(md.text(", ".join(how)))
+            role = rl.shown(", ".join(how), lib.lib[k2]["artist"])
             if i is None:
                 item = f"{ALBUM_MARK} {md.link(lib.title(k2), lib.album_place(k2))}"
             else:
@@ -354,7 +373,8 @@ def credits_page(lib, k, people):
             root = lib.g.same.find(pid)
             if root in lib.g.insiders.get(k, ()):
                 texts = whole_album(texts)
-            p.lines.append(" ".join(x for x in (lib.person(root, name), md.dim(md.text(cr.roles_text(texts)))) if x))
+            p.lines.append(" ".join(x for x in (lib.person(root, name),
+                                                rl.shown(cr.roles_text(texts), a["artist"])) if x))
     p.lines += ["", md.note(md.text(cr.sources_line(chosen)))]
     return p
 
@@ -472,6 +492,13 @@ def member_lines(lib, tag):
     return out
 
 
+def owned_studio(lib, k):
+    """Whether MusicBrainz's saved release for album k says it's a studio
+    album: an Album with no secondary type (live, compilation, remix...)."""
+    rg = (lib.g.mbrel.get(k) or {}).get("release-group") or {}
+    return rg.get("primary-type") == "Album" and not rg.get("secondary-types")
+
+
 def artist_page(lib, tag):
     p = Page(lib.w.artist_page[tag], "artist", tag)
     meta = lib.bios.get(tag) or {}
@@ -497,12 +524,18 @@ def artist_page(lib, tag):
     rg_of = {((lib.records.get(k) or {}).get("mb") or {}).get("rg"): k for k in owned}
     rg_of.pop(None, None)
     by_title = {cr.fold(lib.title(k)): k for k in owned}
-    studio = lib.discs.get(tag)
+    studio = list(lib.discs.get(tag) or [])
+    # every owned album MusicBrainz calls a studio album is one, whatever the list says (Joe, 29 Nov)
+    matched = {rg_of.get(rg["id"]) or by_title.get(cr.fold(rg["title"])) for rg in studio}
+    for k in owned:
+        if k not in matched and owned_studio(lib, k):
+            studio.append({"id": f"own:{k}", "title": lib.title(k), "year": lib.year(k) or "", "own": k})
+    studio.sort(key=lambda r: (r.get("year") or "9999", cr.fold(r["title"])))
     listed = set()
     if studio:
         p.lines += ["## Studio Albums", ""]
         for rg in studio:
-            k = rg_of.get(rg["id"]) or by_title.get(cr.fold(rg["title"]))
+            k = rg.get("own") or rg_of.get(rg["id"]) or by_title.get(cr.fold(rg["title"]))
             if k:
                 listed.add(k)
                 p.lines.append(album_line(lib, k))
@@ -562,8 +595,23 @@ def person_page(lib, root):
     return p
 
 
-def mentioned_in(pages):
-    """Adds Mentioned In to each person's page: the pages whose text names them."""
+ALBUM_KINDS = ("album", "credits", "appearances", "tracks")
+
+
+def own_page(lib, p, other):
+    """Whether page `other` is one of `p`'s own albums' pages: an artist's
+    own album, Tracks and Credits pages, or for a person, those of the band
+    they're in or the artist they are (Joe, 29 Nov)."""
+    if other.kind not in ALBUM_KINDS or other.subject not in lib.lib:
+        return False
+    if p.kind == "artist":
+        return lib.owner(other.subject) == lib.canon.get(p.subject, p.subject)
+    return p.kind == "person" and lib.insider(p.subject, other.subject)
+
+
+def mentioned_in(lib, pages):
+    """Adds Mentioned In to each person's page: the pages whose text names them,
+    less their own albums' pages unless the settings ask for them."""
     by_place = {p.place: p for p in pages}
     named_by = defaultdict(set)
     for p in pages:
@@ -573,7 +621,8 @@ def mentioned_in(pages):
     for p in pages:
         if p.kind in ("artist", "person"):
             listed = set(re.findall(r"\]\(<([^>]+)>\)", "\n".join(p.lines)))
-            names = sorted((n for n in named_by.get(p.place, ()) if n not in listed),
+            names = sorted((n for n in named_by.get(p.place, ()) if n not in listed
+                            and (lib.own_albums or not own_page(lib, p, by_place[n]))),
                            key=lambda n: (by_place[n].kind != "artist", by_place[n].kind != "person",
                                           by_place[n].title.casefold()))[:MENTIONS_MAX]
             if names:
@@ -660,5 +709,5 @@ def all_pages(lib):
         pp = person_page(lib, root)
         pp.title = lib.g.name.get(root, "")
         pages.append(pp)
-    mentioned_in(pages)
+    mentioned_in(lib, pages)
     return [p for p in pages if md.path_ok(p.place)]

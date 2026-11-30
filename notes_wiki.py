@@ -115,7 +115,8 @@ def bio_record(tag, folder):
     return None, None
 
 
-BANNER_VERSION = 1      # raise when banner() changes, so every banner is cut again
+BANNER_VERSION = 2      # raise when banner() changes, so every banner is cut again
+OWN_ALBUMS = "artists own albums included in other appearances and mentioned in"
 
 
 def banner_source(folders, picture=None):
@@ -252,7 +253,13 @@ def main(argv=None):
                         "qid": meta.get("wikidata"),
                         "dcid": next((d for d in map(lambda r: graph.dc_id(g, r), roots) if d), None)}
     stage = show.Stage(f"Studio albums: {len(artists)} artists")
-    discs = lookups.discographies(artists, session if online else None, mb, dc)
+    own = {}                                   # the studio albums you own, by artist (Joe, 29 Nov)
+    for k, alb in lib.items():
+        rg = (g.mbrel.get(k) or {}).get("release-group") or {}
+        if alb["artist"] in artists and rg.get("id") and rg.get("primary-type") == "Album" \
+                and not rg.get("secondary-types"):
+            own.setdefault(alb["artist"], {})[rg["id"]] = cr.fold(alb["album"])
+    discs = lookups.discographies(artists, session if online else None, mb, dc, own=own)
     stage.done(f"{sum(1 for v in discs.values() if v)} artists have a list; "
                f"the rest show the albums you own")
 
@@ -283,7 +290,9 @@ def main(argv=None):
     for k in lib:
         name = ab.safe_name(k)
         if name:
-            tracks[k] = titles.merged(k, ab.load_json(tn.CACHE / "albums" / f"{name}.json"))
+            tracks[k] = titles.merged(k, ab.load_json(tn.CACHE / "albums" / f"{name}.json"),
+                                      album_text=(notes.get(k) or {}).get("notes") or "",
+                                      single=len(lib[k]["tracks"]) <= 3)
     stage.done(f"{sum(1 for t in articles if full.saved(t))} articles saved")
 
     stage = show.Stage("Making the pages")
@@ -291,6 +300,7 @@ def main(argv=None):
         folders = ab.load_json(ln.FOLDERS) or {}
         L = pages.Library(lib, records, g, w, notes, tracks, bios, person_meta, discs, folders)
         L.full_album, L.full_bio = full_album, full_bio
+        L.own_albums = ab.setting_on(conf, OWN_ALBUMS, False)
         every = pages.all_pages(L)
     kinds = {}
     for p in every:

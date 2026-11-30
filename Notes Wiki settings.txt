@@ -37,6 +37,12 @@ album pages = basic
 # Musical style and Legacy to the introduction.
 bio pages = basic
 
+# yes or no: whether a person's Other Appearances lists the albums of the
+# band they're in, or their own albums, and whether a Bio's Mentioned In lists
+# the artist's own album, Tracks and Credits pages. no lists only other
+# artists' albums.
+artists own albums included in other appearances and mentioned in = no
+
 # Your Discogs personal token, an extra source. Leave empty to skip Discogs.
 discogs token =
 

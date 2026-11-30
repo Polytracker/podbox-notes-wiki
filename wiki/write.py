@@ -18,6 +18,7 @@ from . import ab
 from .lookups import CACHE
 
 W, H = 320, 132
+COVER_FACE = 0.8        # how sure the face search must be to cut a cover around a face
 STATE = CACHE / "written.json"
 MARKER = ".notes-wiki"
 
@@ -28,7 +29,9 @@ def banner(picture, centre):
     ab.BAN_MIN = ab.BAN_MAX = H      # faces kept above the strip the page's name is set over
     try:
         img = ImageOps.exif_transpose(Image.open(io.BytesIO(picture))).convert("RGB")
-        faces = [] if centre else ab.find_faces_any_way_up(img)[0]
+        faces = ab.find_faces_any_way_up(img)[0]
+        if centre:              # an album cover: only a face the search is sure of (Joe, 30 Nov)
+            faces = [f for f in faces if f[5] >= COVER_FACE]
         cut, _ = ab.make_banner(img, faces, centre=centre)
     finally:
         ab.BAN_MIN, ab.BAN_MAX = keep

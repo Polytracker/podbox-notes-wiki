@@ -250,18 +250,33 @@ def run(lib, session, say=show.info, quiet=False, deepl_key=None):
                                               "tracks": out})
 
 
-def merged(k, seen):
+def _runs(text, n=5):
+    w = re.findall(r"\w+", (text or "").lower())
+    return {tuple(w[i:i + n]) for i in range(max(0, len(w) - n + 1))}
+
+
+def albums_own(t, album_runs):
+    """Whether a track's write-up is the album's article: a song title that
+    redirects to it on Wikipedia gives the album's opening paragraphs
+    (Joe, 29 Nov: "Fitter Happier" got OK Computer's)."""
+    if not album_runs or not (t or {}).get("paras"):
+        return False
+    mine = _runs(" ".join(p for p in t["paras"] if not p.startswith("# ")))
+    return bool(mine) and len(mine & album_runs) > 0.3 * len(mine)
+
+
+def merged(k, seen, album_text="", single=False):
     """track_notes.py's saved record for album k with the title search's
     write-ups in: each replaces nothing or a Last.fm write-up, never a
-    Wikipedia one. A copy: the saved record isn't changed."""
+    Wikipedia one. A write-up that is the album's own article is left out,
+    unless the album is a single. A copy: the saved records aren't changed."""
     name = ab.safe_name(k)
-    mine = ab.load_json(SAVED / f"{name}.json") if name else None
-    if not mine:
-        return seen
+    mine = (ab.load_json(SAVED / f"{name}.json") if name else None) or {}
+    album_runs = set() if single else _runs(album_text)
     out = dict(seen or {})       # nothing saved by track_notes.py: the search's alone
-    tracks = dict(out.get("tracks") or {})
+    tracks = {i: t for i, t in (out.get("tracks") or {}).items() if not albums_own(t, album_runs)}
     for i, t in (mine.get("tracks") or {}).items():
-        if t.get("paras") and not _wiki(tracks.get(i)):
+        if t.get("paras") and not _wiki(tracks.get(i)) and not albums_own(t, album_runs):
             tracks[i] = t
     out["tracks"] = tracks
     return out

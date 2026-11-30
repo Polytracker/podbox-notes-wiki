@@ -41,7 +41,10 @@ Settings -- the iPod's drive, the music folder, how often to look again,
 how much of each article the album and Bio pages take (`album pages` and
 `bio pages`: `basic`, or `full` for the article's Background, Recording,
 Composition, artwork, whole reception and Legacy sections; Early life,
-Musical style and Legacy for a Bio), and the Last.fm, Discogs
+Musical style and Legacy for a Bio), whether a person's Other Appearances
+and a Bio's Mentioned In list the artist's own albums (`artists own albums
+included in other appearances and mentioned in`: `no`, or `yes`), and the
+Last.fm, Discogs
 and DeepL keys -- are in `Notes Wiki settings.txt`.
 Each key adds a source; without them the program still runs, with
 Wikipedia, MusicBrainz and your files' own tags. Put keys in a file of
