@@ -39,7 +39,7 @@ PEOPLE = CACHE / "people"
 
 def _age_days(meta):
     try:
-        return (time.time() - time.mktime(time.strptime(meta.get("fetched", ""), "%Y-%m-%d"))) / 86400
+        return (time.time() - time.mktime(time.strptime(meta.get("fetched") or "", "%Y-%m-%d"))) / 86400
     except (ValueError, OverflowError):
         return float("inf")
 
@@ -83,6 +83,16 @@ def _save_disc(a, albums, source):
     ab.save_json(_disc_path(_disc_key(a)), {**{k: v for k, v in a.items() if v}, "source": source,
                                              "fetched": time.strftime("%Y-%m-%d"), "albums": albums})
     return albums
+
+
+def _checked(a, field):
+    """Notes in an artist's saved list that a source was asked today and had
+    nothing better, so a run doesn't ask it again for the same answer."""
+    path = _disc_path(_disc_key(a))
+    saved = ab.load_json(path)
+    if saved:
+        saved[field] = time.strftime("%Y-%m-%d")
+        ab.save_json(path, saved)
 
 
 _mb_last = [0.0]
@@ -209,9 +219,11 @@ def discographies(artists, session=None, mb=None, dc=None, refresh_days=180, say
             out[tag] = saved.get("albums")
         fresh = saved and _age_days(saved) < refresh_days
         if session is not None and saved and saved.get("source") != "musicbrainz" and a.get("mbid") \
-                and missing(saved.get("albums"), own.get(tag) or {}):
+                and missing(saved.get("albums"), own.get(tag) or {}) \
+                and _age_days({"fetched": saved.get("mb_checked")}) >= refresh_days:
             short.add(tag)                      # short: MusicBrainz may have the rest
-        elif session is not None and fresh and saved.get("source") == "discogs":
+        elif session is not None and fresh and saved.get("source") == "discogs" \
+                and _age_days({"fetched": saved.get("wd_checked")}) >= refresh_days:
             guessed.add(tag)                    # Discogs' list was a guess: Wikidata may have better
             due[tag] = dict(a)
         elif session is not None and not fresh:
@@ -230,6 +242,8 @@ def discographies(artists, session=None, mb=None, dc=None, refresh_days=180, say
             if got and missing(got, own.get(tag) or {}) < missing(out.get(tag), own.get(tag) or {}):
                 out[tag] = _save_disc(dict(artists[tag]), got, "musicbrainz")
                 filled += 1
+            elif got is not None:
+                _checked(artists[tag], "mb_checked")    # no better: not asked again for refresh_days
         bar.close(f"{filled} filled")
         if busy >= BUSY_MAX:
             show.warn("MusicBrainz isn't answering: the short lists are looked at again next run")
@@ -250,6 +264,8 @@ def discographies(artists, session=None, mb=None, dc=None, refresh_days=180, say
             out[tag] = _save_disc(a, albums, "wikidata")
         elif tag not in guessed:                # a Discogs list still fresh is kept as it is
             rest.append(tag)
+        else:
+            _checked(a, "wd_checked")           # Wikidata still has none: not asked again for a while
     say(f"Wikidata had {len(due) - len(rest)}; MusicBrainz and Discogs for {len(rest)}")
     busy = 0
     bar = show.Bar("MusicBrainz and Discogs", len(rest))

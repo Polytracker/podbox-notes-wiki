@@ -16,6 +16,14 @@ import credits as cr
 import ids
 
 
+class Ordered(dict):
+    """A set that keeps the order things were added in, so a person's roles
+    come out the same on every run (a set's order changes from run to run,
+    and every page with it is written again)."""
+    def add(self, x):
+        self[x] = None
+
+
 def saved_or_fetch(site, kind, key, url, params=None):
     if site is None:
         return ids.saved_release(kind, key, max_days=None)
@@ -120,7 +128,7 @@ def build(lib, records, mb=None, dc=None, progress=print):
     join_by_artist(same, names_seen, albums_of, lib)
 
     # -- where each person appears
-    g.appear = defaultdict(lambda: defaultdict(set))
+    g.appear = defaultdict(lambda: defaultdict(Ordered))
     for k, c in shown:
         g.appear[same.find(c[0])][k].add((c[3], frozenset(c[5]) if c[5] is not None else None))
     g.release_artists = defaultdict(set)

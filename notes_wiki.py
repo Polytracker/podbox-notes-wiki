@@ -31,7 +31,7 @@ import time
 from pathlib import Path
 
 import wiki                                    # noqa: F401  (liner/ on the path, settings file)
-from wiki import ab, full, graph, lookups, pages, people, show, titles, watch
+from wiki import ab, extras, full, graph, lookups, pages, people, show, titles, watch
 from wiki.write import Writer, banner
 import credits as cr
 import ids
@@ -51,6 +51,7 @@ def settings():
 
 
 TRACK_LOG = Path(__file__).resolve().parent / "Track notes log.txt"
+CHANGED = Path(__file__).resolve().parent / "Pages changed.txt"
 
 
 def run_lookups(music, args, conf):
@@ -73,6 +74,8 @@ def run_lookups(music, args, conf):
             "sys.exit(t.main(sys.argv[1:]) or 0)")
     log = open(TRACK_LOG, "w", encoding="utf-8")
     status = STAGING / "track notes status.txt"
+    for old in (status, Path(str(status) + ".counts")):
+        old.unlink(missing_ok=True)             # nothing from the run before
     tracks = subprocess.Popen([sys.executable, "-c", code] + common, cwd=str(root), stdout=log,
                               stderr=subprocess.STDOUT, env={**os.environ, "PYTHONIOENCODING": "utf-8",
                                                             watch.STATUS: str(status)})
@@ -227,6 +230,12 @@ def main(argv=None):
     with show.Spinner("Reading the credits and joining people across MusicBrainz and Discogs"):
         g = graph.build(lib, records, mb, dc, progress=lambda *a, **k: None)
     stage.done(f"{len(g.appear):,} people credited")
+    if online:
+        stage = show.Stage("Where albums were recorded, and the songs they cover")
+        extras.fetch(lib, records, g.mbrel, mb, lookups.BUSY_MAX)
+        rec_n, cov = extras.counts(lib, records, g.mbrel)
+        stage.done(f"{rec_n:,} albums with where they were recorded; {sum(cov.values()):,} covers, "
+                   f"{cov['original']:,} with the original")
 
     # -- key people: a page if key on two albums or more, or if a bio is found
     per_album, keyed, _ = people.key_people(g, lib)
@@ -371,6 +380,11 @@ def main(argv=None):
     if len(wr.kept) > 20:
         show.warn(f"and {len(wr.kept) - 20} more kept as you left them")
     stage.done(f"{c['written']:,} written or updated, {c['same']:,} unchanged, {c['kept']:,} kept as you left them")
+    if not args.dry_run:
+        CHANGED.write_text("Pages and banners this run wrote to the iPod, new or changed. Everything else\n"
+                           "was left as it was.\n\n" + "\n".join(sorted(wr.changed)) + "\n", encoding="utf-8")
+        if wr.changed:
+            show.info(f"Which ones: \"{CHANGED.name}\"")
 
     filled, left = titles.report(lib, Path(__file__).resolve().parent)
     show.info(f"Track write-ups found by title: {filled:,}; still from Last.fm: {left:,} "
@@ -379,6 +393,8 @@ def main(argv=None):
     for names in getattr(w, "case_clashes", []):
         show.warn(f"{' and '.join(repr(n) for n in names)} are different artists to MusicBrainz, but the "
                   f"iPod can't tell their names apart, so they share one page: check {w.artist_page[names[0]]}")
+    line = watch.requests_line(*([str(STAGING / "track notes status.txt") + ".counts"] if online else []))
+    show.info(f"Asked online this run: {line}" if line else "Nothing asked online this run")
     print()
     show.good(show.bold(f"Done in {show.clock(time.time() - began)}. ") +
               (f"The wiki is in {out}." if not args.dry_run else "Dry run: nothing was written."))

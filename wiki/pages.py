@@ -14,7 +14,7 @@ it names in running text, for the Mentioned In lists, which are added last.
 import re
 from collections import defaultdict
 
-from . import md, roles as rl
+from . import extras as ex, md, roles as rl
 from . import ab
 from . import graph
 from . import show
@@ -233,6 +233,11 @@ def track_notes(lib, k):
     for i, t in ((lib.tracks.get(k) or {}).get("tracks") or {}).items():
         if t.get("paras") and int(i) < len(lib.lib[k]["tracks"]):
             out[int(i)] = t["paras"]
+    # a cover's write-up opens with whose song it is, or is only that (Joe, 30 Nov)
+    for i, line in ex.cover_lines(lib.lib[k], (getattr(lib, "records", None) or {}).get(k),
+                                   (getattr(getattr(lib, "g", None), "mbrel", None) or {}).get(k)).items():
+        if i < len(lib.lib[k]["tracks"]):
+            out[i] = [line] + list(out.get(i) or [])
     return out
 
 
@@ -365,6 +370,9 @@ def credits_page(lib, k, people):
             lead = "Edition:" if len(used) == 1 else f"{src} edition:"
             extra = ids.tracks_note({"tracks": a["tracks"]}, found)
             p.lines.append(md.note(md.text(" · ".join(x for x in (f"{lead} {edition}", extra) if x))))
+    where = ex.recorded(a, rec)
+    if where:
+        p.lines.append(md.note(md.text(where)))
     for group in ids.GROUPS:
         if group not in chosen:
             continue
@@ -450,7 +458,7 @@ def roles_on(lib, root, k):
     and never for the album's own artist and band."""
     how = lib.g.appear.get(root, {}).get(k) or set()
     if root in lib.g.insiders.get(k, ()):
-        how = {(r, None) for r, _ in how}
+        how = dict.fromkeys((r, None) for r, _ in how)
     every = set(range(len(lib.lib[k]["tracks"])))
     on = {}
     for role, tracks in how:

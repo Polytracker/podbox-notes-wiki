@@ -84,6 +84,19 @@ class Watch(unittest.TestCase):
             status.write_text("", encoding="utf-8")
             self.assertEqual(watch.status_file(status, log)(), "145/388 albums")
 
+    def test_requests_counted(self):
+        watch.asked.clear()
+        get = watch._wrap(lambda self, method, url, **kw: Reply(200))
+        get(None, "GET", "https://musicbrainz.org/a")
+        get(None, "GET", "https://musicbrainz.org/b")
+        get(None, "GET", "https://en.wikipedia.org/c")
+        with tempfile.TemporaryDirectory() as t:
+            other = Path(t) / "counts"
+            other.write_text('{"Last.fm": 5, "Wikipedia": 1}', encoding="utf-8")
+            self.assertEqual(watch.requests_line(str(other)), "Last.fm 5 · MusicBrainz 2 · Wikipedia 2")
+        watch.asked.clear()
+        self.assertEqual(watch.requests_line(), "")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5,5 +5,6 @@ __pycache__/
 liner/*.txt
 Tracks by title.txt
 Track notes log.txt
+Pages changed.txt
 # your own keys (Discogs, Last.fm, DeepL): never pushed
 Notes Wiki keys.txt

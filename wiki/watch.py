@@ -10,10 +10,13 @@ Track notes runs as a process of its own with its output in a log: its
 watcher writes what it's waiting on to a status file, and the main window's
 spinner shows that and the log's latest count.
 """
+import atexit
+import json
 import os
 import re
 import threading
 import time
+from collections import Counter
 
 import requests
 
@@ -34,6 +37,7 @@ _busy = {}          # source -> busy replies in a row
 _said = {}          # (source, kind) -> when
 _last = [""]        # the latest warning, for the status file
 doing = [""]        # what's being looked up, when a stage says ("Identifying Points")
+asked = Counter()   # requests this run, by source, for the line at the end
 
 
 def source(url):
@@ -69,6 +73,7 @@ def _wrap(request):
         src, key = source(url), object()
         with _lock:
             _open[key] = (src, time.time())
+            asked[src] += 1
         try:
             r = request(self, method, url, *args, **kw)
         except requests.Timeout:
@@ -160,6 +165,29 @@ def guard(fn, name):
     return wrapped
 
 
+def requests_line(*others):
+    """"MusicBrainz 36 · Wikipedia 12 · ..." for this run, with the counts
+    track notes left in its status file's companion, or "" for none."""
+    total = Counter(asked)
+    for path in others:
+        try:
+            with open(path, encoding="utf-8") as f:
+                total.update(json.load(f))
+        except (OSError, ValueError):
+            pass
+    return " · ".join(f"{name} {n:,}" for name, n in total.most_common())
+
+
+def _save_counts():
+    path = os.environ.get(STATUS)
+    if path:
+        try:
+            with open(path + ".counts", "w", encoding="utf-8") as f:
+                json.dump(dict(asked), f)
+        except OSError:
+            pass
+
+
 _started = []
 
 
@@ -172,3 +200,4 @@ def start():
     ids.MusicBrainz.identify = guard(ids.MusicBrainz.identify, "MusicBrainz")
     ids.Discogs.identify = guard(ids.Discogs.identify, "Discogs")
     threading.Thread(target=_tick, daemon=True).start()
+    atexit.register(_save_counts)

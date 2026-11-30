@@ -49,6 +49,7 @@ class Writer:
         self.state = ab.load_json(STATE) or {}
         self.counts = {"written": 0, "same": 0, "kept": 0}
         self.kept = []
+        self.changed = []           # what this run wrote, for "Pages changed.txt"
 
     def _stamp(self, path):
         try:
@@ -82,6 +83,8 @@ class Writer:
         self.counts[res] += 1
         if res == "kept":
             self.kept.append(f"{place}{ext}")
+        elif res == "written":
+            self.changed.append(f"{place}{ext}")
         return res
 
     def marker(self):
