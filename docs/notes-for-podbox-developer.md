@@ -7,11 +7,30 @@ From Polytracker (Joe). This is a write-up of the work I've done on your Liner N
 Your viewer is very good for browsing hand-written pages. I wanted a **whole wiki generated from the web** for my library: a page for every artist and album, credits, notes on every track, and pages for the key people who made the records, all linked to each other. To get there I built two things:
 
 1. **A PC scraper**, [Polytracker/podbox-notes-wiki](https://github.com/Polytracker/podbox-notes-wiki) (this repository). On my library of 389 albums it writes about 2,600 pages and 1,380 banners.
-2. **Changes to your viewer**, on the [`notes-wiki`](https://github.com/Polytracker/podbox/tree/notes-wiki) branch of my fork (`19993e87`). They're things a generated wiki needs that the viewer couldn't yet do, plus what came out of two rounds of testing on my 6G.
+2. **Changes to your viewer**, on the [`notes-wiki`](https://github.com/Polytracker/podbox/tree/notes-wiki) branch of my fork (`3f4195b4`). They're things a generated wiki needs that the viewer couldn't yet do, plus what came out of two rounds of testing on my 6G.
 
 Where I could, a change is a **setting that defaults to your current behaviour**, or **only takes effect when a page uses the new mark**. The changes that alter the viewer for everyone are marked **Yes** in the tables below, so you can judge each one.
 
 **Status:** the branch is built on your `master` of 22 Nov (`17aa7e9be5`) and has been running on my iPod since 23 Nov, with the latest build installed on 30 Nov. Before opening anything I'll move it onto your latest `master` as a fresh branch. That drops my versions of the things you've since done yourself (section 4), and I'll open the rest as separate pull requests in the order suggested at the end.
+
+### The buttons, as I use them
+
+This is how the viewer works on my iPod, with the settings in 3b set the way I use them. Where a button depends on a setting, the last column says which, and your behaviour stays that setting's default.
+
+| Button | What it does on my iPod | Setting behind it (default: yours) |
+| --- | --- | --- |
+| **Wheel** | Moves between the links and track rows on the page, scrolling as it goes | None |
+| **Select** | Plays the selected track; on a link, opens its page | None |
+| **Long press Select** | The context menu for the selected link or track: play it, or go to it in the library | None |
+| **Right** | Forward: opens the selected link, as Select does | None |
+| **Left** | Back to the page before | None |
+| **Play** | Down to the next section heading | Play Button: Headings (default Play/Pause) |
+| **Menu** | Up to the section heading before; at the top of the page, leaves the viewer | Play Button: Headings (default: Menu leaves) |
+| **Long press Play** | Back to Now Playing | Long Press Play: Now Playing (default Nothing) |
+| **Long press Menu** | The page's own menu: play it, go to it in the library, move its banner, or the viewer's settings | None |
+| **Hold Play (shutdown)** | Holding Play on switches the iPod off, as everywhere in PodBox | None: unchanged |
+
+And when I play a track from a page, the music starts and I stay where I was on the page (When Playing: Stay on Page; default Go to Now Playing).
 
 ---
 
@@ -67,8 +86,8 @@ Grouped in the order I'd suggest opening them. "Default" says whether your viewe
 | **Scroll Bar: Off / On** | A 3 px handle in the accent colour, with no track behind it, styled like Scrim's selection marker | On a long Tracks or Credits page there's no sense of how far down you are | It helps orientation on long pages, at almost no cost | Off (yours) | One rectangle per redraw |
 | **Open From Now Playing At: Playing Track / Album Page** | Chooses where Liner Notes opens from Now Playing | From Now Playing I usually want the album's page from its top, not the playing track's place in it | It's a simple choice for the reader | Playing Track (yours) | None |
 | **When Playing: Go to Now Playing / Stay on Page** | With Stay on Page, playing a track from a page starts it and keeps you where you were on the page | I'd play a track and keep reading its write-up, and Go to Now Playing pulled me out every time | Reading while listening is the main way the wiki gets used | Go to Now Playing (yours) | The page is rebuilt after each play (a few tenths of a second) |
-| **Play Button: Play/Pause / Now Playing / Headings** | Now Playing: Play jumps to Now Playing from anywhere in the wiki, and Menu goes to the top of the page. Headings: Play moves to the next `##` heading and Menu back to the previous one | Everywhere else in PodBox, Play from a menu goes to Now Playing, and the wiki should behave the same. Headings came later: long pages needed a quicker way around than the wheel | It makes long pages (Tracks, Full album pages) usable on a click wheel | Play/Pause (yours) | None. A jump is one walk of the laid-out lines |
-| **Hold Play: Nothing / Pause / Now Playing** | What holding Play does on a page | Holding Play was unused in the viewer | It gives a spare button a use without taking anything away | Nothing (yours) | None. Holding still powers off as before |
+| **Play Button: Play/Pause / Now Playing / Headings** | Now Playing: Play jumps to Now Playing from anywhere in the wiki, and Menu goes to the top of the page. Headings (what I use): Play moves to the next `##` heading and Menu back to the previous one, leaving the viewer from the top of the page | Everywhere else in PodBox, Play from a menu goes to Now Playing, and the wiki should behave the same. Headings came later: long pages needed a quicker way around than the wheel | It makes long pages (Tracks, Full album pages) usable on a click wheel | Play/Pause (yours) | None. A jump is one walk of the laid-out lines |
+| **Long Press Play: Nothing / Pause / Now Playing** | What a long press of Play does on a page. Named like Now Playing's Long Press Play Action | A long press of Play was unused in the viewer. I use it to get back to Now Playing | It gives a spare button a use without taking anything away | Nothing (yours) | None. Hold Play (shutdown), holding on, still switches the iPod off |
 | **Background: Plain / Blurred / Blurred Darker** | The page's cover, blurred behind white text | It's the look from my own Liner Notes build, and matches Scrim's blurred backgrounds elsewhere on the player | It makes the wiki look part of Scrim rather than a plain text viewer | Plain (yours) | A 77 KB buffer, only while the viewer is open and the setting is on. One small blur per new picture |
 
 All new settings are in all five places, and `check-settings-docs.sh` is silent. Their strings are in English only so far, so the other eleven languages fall back to English.
