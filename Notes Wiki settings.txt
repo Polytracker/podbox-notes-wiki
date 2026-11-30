@@ -43,6 +43,18 @@ bio pages = basic
 # artists' albums.
 artists own albums included in other appearances and mentioned in = no
 
+# yes or no: a line on each album's Credits page saying where it was
+# recorded ("Recorded at Electric Lady Studios, New York, 1970"), from
+# MusicBrainz. New albums take no longer; albums already looked up are each
+# asked once more, about a second each, on the first run with it on.
+recorded at = no
+
+# yes or no: for a track MusicBrainz marks as a cover, who recorded the song
+# first and when ("A cover of Bob Dylan's "Maggie's Farm" (1965).").
+# MusicBrainz is asked once per song, about a second each, then never again.
+# With no, a cover still says who wrote the song.
+cover originals = no
+
 # Your Discogs personal token, an extra source. Leave empty to skip Discogs.
 discogs token =
 

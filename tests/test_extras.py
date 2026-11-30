@@ -57,6 +57,25 @@ class Recorded(unittest.TestCase):
         self.assertEqual(ex.recorded(ALBUM, REC), "Recorded in London, 1971")
 
 
+class AskedWithAlbums(unittest.TestCase):
+    def test_places_saved_beside_the_release(self):
+        import ids
+        inc, save = ids.LOOKUP_INC, ids.save_release
+        got = {}
+        ids.save_release = lambda kind, rid, data: got.__setitem__((kind, rid), data)
+        try:
+            ex.ask_with_albums()
+            self.assertIn("place-rels", ids.LOOKUP_INC)
+            ids.save_release("mbrel", "rel1", release({1: [place("Studio", "Town"), {"target-type": "artist"}]},
+                                                      [{"target-type": "url"}]))
+            kept = got[("mbplace", "rel1")]
+            self.assertEqual(kept["relations"], [])
+            self.assertEqual(kept["media"][0]["tracks"][1]["recording"]["relations"][0]["place"]["name"], "Studio")
+            self.assertEqual(len(kept["media"][0]["tracks"][1]["recording"]["relations"]), 1)
+        finally:
+            ids.LOOKUP_INC, ids.save_release = inc, save
+
+
 class Covers(unittest.TestCase):
     WORK = {"id": "w1", "title": "Maggie’s Farm", "relations": [
         {"target-type": "artist", "type": "composer", "artist": {"name": "Bob Dylan"}},

@@ -172,6 +172,8 @@ def main(argv=None):
     show.banner(f"  The notes wiki for PodBox{DOT}{'looking everything up' if online else 'offline: from what is saved'}"
                 f"{DOT}writing to {out}" + (f"{DOT}dry run: nothing written" if args.dry_run else ""))
 
+    if online and ab.setting_on(conf, extras.RECORDED_AT, False):
+        extras.ask_with_albums()                    # before any album is looked up
     if online:
         if not music.is_dir():
             show.error(f"Can't find {music}. Is the iPod plugged in?")
@@ -230,9 +232,10 @@ def main(argv=None):
     with show.Spinner("Reading the credits and joining people across MusicBrainz and Discogs"):
         g = graph.build(lib, records, mb, dc, progress=lambda *a, **k: None)
     stage.done(f"{len(g.appear):,} people credited")
-    if online:
+    places, originals = ab.setting_on(conf, extras.RECORDED_AT, False), ab.setting_on(conf, extras.ORIGINALS, False)
+    if online and (places or originals):
         stage = show.Stage("Where albums were recorded, and the songs they cover")
-        extras.fetch(lib, records, g.mbrel, mb, lookups.BUSY_MAX)
+        extras.fetch(lib, records, g.mbrel, mb, lookups.BUSY_MAX, places, originals)
         rec_n, cov = extras.counts(lib, records, g.mbrel)
         stage.done(f"{rec_n:,} albums with where they were recorded; {sum(cov.values()):,} covers, "
                    f"{cov['original']:,} with the original")

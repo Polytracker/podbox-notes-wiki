@@ -7,8 +7,14 @@
                the saved release marks as a cover, from its song's other
                recordings: one request per song, saved
 
-fetch() asks for what isn't saved yet, a bar each, and stops asking after
-lookups.BUSY_MAX failures in a row; the page code only reads what's saved.
+Both are settings, off by default since they ask MusicBrainz more
+(RECORDED_AT, ORIGINALS). With "recorded at" on, every album looked up from
+then on asks for its places in the same request as the rest of it, at no
+extra time, and fetch() asks separately only for albums saved before. With
+"cover originals" off, a cover's line names the song's writers, from what's
+saved. fetch() asks for what isn't saved yet, a bar each, and stops asking
+after lookups.BUSY_MAX failures in a row; the page code only reads what's
+saved, whatever the settings.
 """
 import re
 from collections import Counter, defaultdict
@@ -17,6 +23,8 @@ from . import ab, md, show          # noqa: F401  (ab sets up liner/ first)
 import credits as cr
 import ids
 
+RECORDED_AT = "recorded at"
+ORIGINALS = "cover originals"
 PLACE_INC = "recordings+place-rels+area-rels+recording-level-rels"
 WORK_INC = "recording-rels+artist-credits"
 RECORDED = {"recorded at", "recorded in"}
@@ -92,6 +100,32 @@ def recorded(album, rec):
     return text
 
 
+def _places_only(data):
+    """A release cut down to its place and area relationships, its own and its
+    recordings', as fetch() would have saved them."""
+    def keep(rels):
+        return [r for r in rels or [] if r.get("target-type") in ("place", "area")]
+    return {"relations": keep(data.get("relations")),
+            "media": [{"tracks": [{"recording": {"id": (t.get("recording") or {}).get("id"),
+                                                 "relations": keep((t.get("recording") or {}).get("relations"))}}
+                                  for t in m.get("tracks") or []]} for m in data.get("media") or []]}
+
+
+def ask_with_albums():
+    """Places asked for in each album's own request from now on: the saved
+    release keeps them, and a copy of just them is saved as fetch()'s would be."""
+    if "place-rels" in ids.LOOKUP_INC:
+        return
+    ids.LOOKUP_INC += "+place-rels+area-rels"
+    save = ids.save_release
+
+    def wrapped(kind, rid, data):
+        save(kind, rid, data)
+        if kind == "mbrel" and data and rid:
+            save("mbplace", rid, _places_only(data))
+    ids.save_release = wrapped
+
+
 # ---------------------------------------------------------------- covers
 def covers(rel):
     """{recording id: work} for the release's tracks that MusicBrainz marks as a
@@ -160,13 +194,14 @@ def cover_lines(album, rec, rel):
 
 
 # ---------------------------------------------------------------- asking
-def fetch(lib, records, mbrel, site, busy_max):
-    """Asks MusicBrainz for what isn't saved: each release's places, then the
-    songs it marks as covers. Nothing asked twice; a run that finds
-    MusicBrainz not answering leaves the rest for the next."""
-    want = sorted({((records.get(k) or {}).get("mb") or {}).get("id") for k in lib} - {None})
+def fetch(lib, records, mbrel, site, busy_max, places=True, originals=True):
+    """Asks MusicBrainz for what isn't saved: the places of releases saved
+    before "recorded at" was on, then the songs they mark as covers. Nothing
+    asked twice; a run that finds MusicBrainz not answering leaves the rest
+    for the next."""
+    want = sorted({((records.get(k) or {}).get("mb") or {}).get("id") for k in lib} - {None}) if places else []
     want = [r for r in want if not saved("mbplace", r)]
-    works = sorted({w["id"] for k, rel in mbrel.items() for w in covers(rel).values()})
+    works = sorted({w["id"] for k, rel in mbrel.items() for w in covers(rel).values()}) if originals else []
     works = [w for w in works if not saved("mbwork", w)]
     for label, kind, todo, url, inc in (
             ("Where albums were recorded", "mbplace", want, "release", PLACE_INC),
