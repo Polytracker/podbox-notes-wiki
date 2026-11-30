@@ -12,22 +12,62 @@ copied from there (`liner/`); that project is never changed by this one.
 
 The viewer side is on the `notes-wiki` branch of
 [Polytracker/podbox](https://github.com/Polytracker/podbox/tree/notes-wiki):
-the wiki needs that build.
+the wiki needs that build. What that build adds to the PodBox developer's viewer, and why, is in
+[docs/notes-for-podbox-developer.md](docs/notes-for-podbox-developer.md).
 
-## Running it
+## Setting it up
 
-On a Windows PC with Python 3.10 or later, the iPod plugged in:
+Once, on any Windows PC:
+
+1. **Python 3.10 or later**, from [python.org](https://www.python.org/downloads/).
+   On the installer's first screen, tick **Add python.exe to PATH**.
+2. **This program.** On this page, **Code > Download ZIP**, then extract it
+   somewhere to keep, such as `Documents\PodBox Notes Wiki`.
+3. **[iPod Liner Notes](https://github.com/Polytracker/ipod-liner-notes)**
+   (optional, recommended): it adds the artist photos and updates the iPod's
+   database and art cache after the wiki is written. Download it the same
+   way and extract it **beside** this folder, as `Documents\iPod Liner Notes`,
+   so it's found by itself. Put it anywhere else and you're asked where, once.
+4. **Keys** (optional): each adds a source. See **Settings** below.
+5. **The iPod** needs the PodBox build from the `notes-wiki` branch, switched
+   on at least once since it was installed.
+
+The Python packages it needs are offered on the first run, or install them
+yourself: `python -m pip install requests pillow mutagen numpy opencv-python-headless`.
+
+Nothing needs editing to say where the iPod is: it's whichever drive has
+PodBox on it. Set `ipod drive` in `Notes Wiki settings.txt` only to choose
+between two.
+
+## Updating your iPod
+
+Plug the iPod in and double-click **`Update iPod.bat`** in this folder (for a
+desktop shortcut: right-click it, **Send to > Desktop**). In one window it:
+
+1. finds the iPod and iPod Liner Notes, offering to install any Python
+   package that's missing;
+2. writes the notes wiki onto the iPod (`notes_wiki.py`);
+3. runs iPod Liner Notes: a read-only check of the iPod's disk, artist
+   photos, then the iPod's database and art cache, skipped when nothing on
+   the iPod has changed since they last ran;
+4. ends with a line for each part, and waits for a key.
+
+Then eject the iPod in File Explorer before unplugging it.
+
+**The first run can take a few hours**, depending on the size of your
+library: every album, artist and person is looked up, and it says so when it
+starts. Stop it whenever you like (close the window or press Ctrl+C) and run
+it again: it carries on where it left off. After that, a run with nothing new
+takes about a minute, most of it the disk check; new music takes a few
+seconds an album.
+
+## Running the notes wiki on its own
+
+`Update iPod.bat` runs this for you. To run only the wiki:
 
 ```powershell
-pip install requests pillow mutagen numpy opencv-python-headless
 python notes_wiki.py
 ```
-
-The first run looks everything up and takes hours for a large library;
-later runs ask only about what's new or due, and cut only the banners whose
-pictures changed. Track notes are looked up alongside the rest, their
-progress in `Track notes log.txt` and beside the spinner. Stop it at any
-point and run it again to carry on.
 
 While it waits, one line, rewritten in place, says what's being looked
 up, why it's waiting, which try comes next and in how long, counting
@@ -49,7 +89,11 @@ is written to the iPod.
 | `--no-banners` | Text only, no pictures |
 | `--music FOLDER` | The music folder, if not the one in the settings file |
 
-Settings -- the iPod's drive, the music folder, how often to look again,
+## Settings
+
+Settings -- the iPod's drive (empty: found by itself), where iPod Liner
+Notes is (empty: beside this folder, or asked for once; `none` to leave it
+out), the music folder, how often to look again,
 how much of each article the album and Bio pages take (`album pages` and
 `bio pages`: `basic`, or `full` for the article's Background, Recording,
 Composition, artwork, whole reception and Legacy sections; Early life,
@@ -66,6 +110,11 @@ Wikipedia, MusicBrainz and your files' own tags. Put keys in a file of
 their own beside it, `Notes Wiki keys.txt`, one a line as in the settings
 file (`discogs token = ...`): git never uploads it and an update never
 overwrites it.
+
+**Updating this program:** download the ZIP again and extract it over the
+old folder. That replaces `Notes Wiki settings.txt`, so note any setting
+you changed first and set it again; the keys file and everything saved
+(below) are kept.
 
 ## What it writes
 

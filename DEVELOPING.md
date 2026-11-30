@@ -7,6 +7,9 @@ For someone changing the program. `README.md` is for someone running it.
 | Part | What it is |
 | --- | --- |
 | `notes_wiki.py` | The run: the lookups, then the pages |
+| `Update iPod.bat` | The one-click update: `update_ipod.py`, then `notes_wiki.py`, then iPod Liner Notes' `.bat`, with `PODBOX_IPOD` set to the drive found, so every step uses it, and a summary line for each part. No paths of its own: it runs from its folder |
+| `update_ipod.py` | Update iPod's first step: the Python packages (offered with pip), the banner, the iPod's drive (`wiki/ipod.py`; asked when PodBox is on two drives) and the iPod Liner Notes folder (the setting, else `iPod Liner Notes` or `ipod-liner-notes` beside this folder or its parent, else asked once and saved; `none` leaves it out). Writes `IPOD=` and `LINER=` to a file the `.bat` reads, since a prompt can't run inside `for /f` |
+| `wiki/ipod.py` | The iPod's drive: `PODBOX_IPOD`, else `ipod drive` when PodBox is there, else the only drive with `.rockbox\rockbox-info.txt` |
 | `liner/` | ipod-liner-notes' lookups, copied unchanged (`liner/PROVENANCE.md` says from which commit) |
 | `wiki/md.py` | The Markdown the viewer reads, and its file names |
 | `wiki/graph.py` | Who is credited where: the middle of `credits.py`'s `main()`, kept as data |
@@ -21,7 +24,7 @@ For someone changing the program. `README.md` is for someone running it.
 | `wiki/tagcache.py` | Each track's tags kept in `notes wiki\tags.json` by path, size and date, patched into `ids.read_track` and `ids.scan` at import: a run reads only the files that are new or changed |
 | `wiki/symbols.py` | Artist folders named only in symbols, and names the copied keys would fold to nothing, patched into the copied scan and keys at import |
 | `wiki/watch.py` | What the run waits on: every request through `requests.Session` watched; the copied scripts' `time` swapped for one whose sleep after a failed reply is a countdown (pacing under 2 s never shows); their retrying requests (`RETRIES`) wrapped for "try 3 of 6" and a line when the last fails; what's looked up from `ids.py`'s threads and the copied stages' progress lines; track notes' status file; the requests count and the skipped items at the end. Any new script or retry loop: add it to `CLOCKED` and `RETRIES`, and read working rule 20 |
-| `wiki/show.py` | How the run looks: the banner, stage headings, progress bars, the spinner and colours (plain lines when the output goes to a file; `NO_COLOR=1` turns colour off) |
+| `wiki/show.py` | How the run looks: the banner ("podbox liner notes" beside a boxed note, in `SUNSET` colours, drawn from its own pixel glyphs two rows to a character; ipod-liner-notes' `banner.py` draws the same, so change both), orange stage headings, progress bars and spinner, green ticks, grey notes, amber warnings (plain lines when the output goes to a file; `NO_COLOR=1` turns colour off). Under Update iPod (`PODBOX_IPOD` set) `notes_wiki.py` shows a heading instead of the banner, which `update_ipod.py` has shown |
 
 The copied scripts stay as they are, so a fix made in ipod-liner-notes is
 taken by copying the file again. Anything this project needs goes in

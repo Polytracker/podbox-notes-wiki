@@ -42,11 +42,12 @@ def paint(text, *codes):
 
 
 def green(t): return paint(t, 32)
-def yellow(t): return paint(t, 33)
+def yellow(t): return paint(t, "38;2;255;200;60")
 def red(t): return paint(t, 31)
 def grey(t): return paint(t, 90)
 def bold(t): return paint(t, 1)
 def cyan(t): return paint(t, 36)
+def accent(t): return paint(t, "38;2;255;140;40")
 
 
 def width():
@@ -77,37 +78,64 @@ def _say(text=""):
 
 
 # ---------------------------------------------------------------- the banner
-IPOD = [
-    '██╗██████╗  ██████╗ ██████╗',
-    '██║██╔══██╗██╔═══██╗██╔══██╗',
-    '██║██████╔╝██║   ██║██║  ██║',
-    '██║██╔═══╝ ██║   ██║██║  ██║',
-    '██║██║     ╚██████╔╝██████╔╝',
-    '╚═╝╚═╝      ╚═════╝ ╚═════╝',
-]
-LINER_NOTES = [
-    '██╗     ██╗███╗   ██╗███████╗██████╗     ███╗   ██╗ ██████╗ ████████╗███████╗███████╗',
-    '██║     ██║████╗  ██║██╔════╝██╔══██╗    ████╗  ██║██╔═══██╗╚══██╔══╝██╔════╝██╔════╝',
-    '██║     ██║██╔██╗ ██║█████╗  ██████╔╝    ██╔██╗ ██║██║   ██║   ██║   █████╗  ███████╗',
-    '██║     ██║██║╚██╗██║██╔══╝  ██╔══██╗    ██║╚██╗██║██║   ██║   ██║   ██╔══╝  ╚════██║',
-    '███████╗██║██║ ╚████║███████╗██║  ██║    ██║ ╚████║╚██████╔╝   ██║   ███████╗███████║',
-    '╚══════╝╚═╝╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝    ╚═╝  ╚═══╝ ╚═════╝    ╚═╝   ╚══════╝╚══════╝',
-]
-SMALL = [
-    ' ___ ___  ___  ___    _    ___ _  _ ___ ___   _  _  ___ _____ ___ ___',
-    '|_ _| _ \\/ _ \\|   \\  | |  |_ _| \\| | __| _ \\ | \\| |/ _ \\_   _| __/ __|',
-    ' | ||  _/ (_) | |) | | |__ | || .` | _||   / | .` | (_) || | | _|\\__ \\',
-    '|___|_|  \\___/|___/  |____|___|_|\\_|___|_|_\\ |_|\\_|\\___/ |_| |___|___/',
-]
-SHADES = (51, 45, 39, 33, 27, 63, 99, 135, 171, 207, 213, 219)
+# "podbox liner notes" beside a boxed note, drawn in pixels two to a character
+# (▀ ▄ █). Each glyph is nine rows: ascenders 0-1, x-height 2-6, descenders 7-8.
+MARK = ["##########", "#........#", "#....##..#", "#....#.#.#", "#....#...#",
+        "#....#...#", "#..###...#", "#.####...#", "#..##....#", "##########"]
+GLYPHS = {
+    "o": ["....", "....", ".##.", "#..#", "#..#", "#..#", ".##.", "....", "...."],
+    "p": ["....", "....", "###.", "#..#", "#..#", "#..#", "###.", "#...", "#..."],
+    "d": ["...#", "...#", ".###", "#..#", "#..#", "#..#", ".###", "....", "...."],
+    "b": ["#...", "#...", "###.", "#..#", "#..#", "#..#", "###.", "....", "...."],
+    "x": ["....", "....", "#..#", "#..#", ".##.", "#..#", "#..#", "....", "...."],
+    "l": ["#", "#", "#", "#", "#", "#", "#", ".", "."],
+    "i": ["#", ".", "#", "#", "#", "#", "#", ".", "."],
+    "n": ["....", "....", "###.", "#..#", "#..#", "#..#", "#..#", "....", "...."],
+    "e": ["....", "....", ".##.", "#..#", "####", "#...", ".###", "....", "...."],
+    "r": ["...", "...", "###", "#..", "#..", "#..", "#..", "...", "..."],
+    "t": ["...", ".#.", "###", ".#.", ".#.", ".#.", "..#", "...", "..."],
+    "s": ["....", "....", ".###", "#...", ".##.", "...#", "###.", "....", "...."],
+    " ": ["..", "..", "..", "..", "..", "..", "..", "..", ".."],
+}
+TITLE = "podbox liner notes"
+SUNSET = ((255, 200, 60), (255, 160, 40), (255, 110, 30), (240, 70, 70), (200, 50, 120))
+
+
+def _pixels(text, mark=True):
+    rows = [MARK[r] + "..." if mark else "" for r in range(10)]
+    for i, ch in enumerate(text):
+        glyph = GLYPHS[ch] + ["." * len(GLYPHS[ch][0])]
+        for r in range(10):
+            rows[r] += glyph[r] + ("." if i < len(text) - 1 else "")
+    return rows
+
+
+def banner_lines(mark=True):
+    rows, out = _pixels(TITLE, mark), []
+    for r in range(0, 10, 2):
+        out.append("".join("\u2588" if a == b == "#" else "\u2580" if a == "#" else "\u2584" if b == "#" else " "
+                           for a, b in zip(rows[r], rows[r + 1])).rstrip())
+    return out
+
+
+def rgb(t, colour, *more):
+    return paint(t, "38;2;%d;%d;%d" % colour, *more)
 
 
 def banner(subtitle):
-    big = FANCY and width() >= len(LINER_NOTES[0]) + 2
-    lines = IPOD + LINER_NOTES if big else SMALL
+    """The title, as wide as the window allows, then the subtitle."""
+    lines = []
+    if FANCY:
+        for mark in (True, False):
+            if width() > max(map(len, banner_lines(mark))):
+                lines = banner_lines(mark)
+                break
     print()
-    for n, line in enumerate(lines):
-        print(paint(line, "38;5;%d" % SHADES[n % len(SHADES)], 1) if COLOUR else line)
+    if lines:
+        for n, line in enumerate(lines):
+            print(rgb(line, SUNSET[n], 1))
+    else:
+        print(rgb(TITLE.upper(), SUNSET[1], 1))
     print(grey(subtitle))
 
 
@@ -118,7 +146,7 @@ class Stage:
         self.title, self.start = title, time.time()
         stage_start[0] = self.start
         _say()
-        _say(bold(cyan(f"{ARROW} {title}")))
+        _say(bold(accent(f"{ARROW} {title}")))
 
     def done(self, summary=""):
         took = grey(f"({clock(time.time() - self.start)})")
@@ -165,7 +193,7 @@ class Bar:
         self.last = drawn[0] = now
         size = max(10, min(30, width() - len(self.label) - 40))
         filled = int(size * self.n / self.total)
-        bar = green(FULL * filled) + grey(EMPTY * (size - filled))
+        bar = accent(FULL * filled) + grey(EMPTY * (size - filled))
         spent = now - self.start
         left = clock(spent / self.n * (self.total - self.n)) + " left" if self.n else ""
         note = grey(self.note[: max(0, width() - size - len(self.label) - 36)])
@@ -198,7 +226,7 @@ class Spinner:
             extra = " · ".join(x for x in ((self.note or (lambda: ""))(), waiting()) if x)
             extra = (" " + extra)[: max(0, width() - len(self.label) - 14)]
             with _line:
-                OUT.write(f"\r\033[K  {cyan(SPIN[n % len(SPIN)])} {self.label} "
+                OUT.write(f"\r\033[K  {accent(SPIN[n % len(SPIN)])} {self.label} "
                           f"{grey(clock(time.time() - self.start) + extra)}")
                 OUT.flush()
             n += 1

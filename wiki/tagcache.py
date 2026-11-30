@@ -10,11 +10,18 @@ import json
 import os
 
 FILE = "tags.json"
+_where = [None]
+
+
+def saved():
+    """Whether a run has kept the tags yet."""
+    return bool(_where[0]) and (_where[0]() / FILE).exists()
 
 
 def install(ids, where):
     """Wrap `ids.read_track` and `ids.scan`; the saved copy lives in the
     folder `where()` names, asked at each scan."""
+    _where[0] = where
     state = {"old": {}, "new": {}, "read": 0}
     read = ids.read_track
     scan = ids.scan

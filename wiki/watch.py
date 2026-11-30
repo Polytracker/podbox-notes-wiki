@@ -286,7 +286,7 @@ def _tick():
         elif show.LIVE and not show.active[0] and time.time() - show.drawn[0] > 2:
             with show._line:
                 if text:
-                    show.OUT.write(f"\r\033[K  {show.cyan(show.SPIN[n % len(show.SPIN)])} {show.grey(text)}")
+                    show.OUT.write(f"\r\033[K  {show.accent(show.SPIN[n % len(show.SPIN)])} {show.grey(text)}")
                     drawn = True
                 elif drawn:
                     show.OUT.write("\r\033[K")

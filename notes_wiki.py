@@ -43,7 +43,7 @@ if __name__ == "__main__" and os.environ.get("PYTHONHASHSEED") != "0":
             pass
 
 import wiki                                    # noqa: F401  (liner/ on the path, settings file)
-from wiki import ab, extras, full, graph, lookups, pages, people, show, titles, watch
+from wiki import ab, extras, full, graph, ipod, lookups, pages, people, show, tagcache, titles, watch
 from wiki.write import Writer, banner
 import credits as cr
 import ids
@@ -55,9 +55,7 @@ STAGING = lookups.CACHE / "liner files"        # where the copied scripts' own f
 
 def settings():
     conf = ab.settings()
-    drive = (conf.get("ipod drive") or "G:").rstrip("\\/")
-    if len(drive) == 1:
-        drive += ":"
+    drive = ipod.find(conf.get("ipod drive"))
     music = conf.get("music folder", "").rstrip("\\/") or f"{drive}\\Music"
     return conf, Path(drive + "\\"), Path(music)
 
@@ -181,8 +179,21 @@ def main(argv=None):
     began = time.time()
     online = not args.offline
     out = Path(args.out) / "Notes" if args.out else drive / "Notes"
-    show.banner(f"  The notes wiki for PodBox{DOT}{'looking everything up' if online else 'offline: from what is saved'}"
-                f"{DOT}writing to {out}" + (f"{DOT}dry run: nothing written" if args.dry_run else ""))
+    about = (f"The notes wiki for PodBox{DOT}{'looking everything up' if online else 'offline: from what is saved'}"
+             f"{DOT}writing to {out}" + (f"{DOT}dry run: nothing written" if args.dry_run else ""))
+    if os.environ.get("PODBOX_IPOD"):           # Update iPod.bat has shown the banner
+        show.Stage("The notes wiki")
+        show.info(about)
+    else:
+        show.banner("  " + about)
+
+    if online and not ids.LIBRARY.exists():
+        show.warn("First run: every album, artist and person in your library is looked up, which "
+                  "can take a few hours, depending on the size of your library. Stop it whenever "
+                  "you like: the next run carries on where this one left off.")
+    elif online and not tagcache.saved():
+        show.info("This run reads every track's tags once, to keep them (about a minute per "
+                  "few thousand tracks); later runs read only new or changed files.")
 
     if online and ab.setting_on(conf, extras.RECORDED_AT, False):
         extras.ask_with_albums()                    # before any album is looked up

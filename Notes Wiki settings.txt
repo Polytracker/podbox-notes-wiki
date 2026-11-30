@@ -5,8 +5,15 @@
 # keys.txt", written the same way (discogs token = ...). It's never uploaded,
 # and an update never touches it. A key there wins over one here.
 
-# The iPod's drive letter, as File Explorer shows it.
-ipod drive = G:
+# The iPod's drive letter, as File Explorer shows it. Leave it empty and the
+# drive with PodBox on it is found by itself; a letter here is used whenever
+# PodBox is on that drive.
+ipod drive =
+
+# Where iPod Liner Notes is (the folder with "iPod Liner Notes.bat"), for
+# Update iPod.bat's photos, database and art cache. Leave it empty and it's
+# looked for beside this folder, or asked for once; "none" leaves it out.
+ipod liner notes folder =
 
 # The music folder on the iPod. Leave empty for the Music folder on the drive.
 music folder =

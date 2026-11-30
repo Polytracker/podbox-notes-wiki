@@ -383,7 +383,7 @@ class Keys(unittest.TestCase):
             try:
                 conf = ab.settings()
                 self.assertEqual(conf["discogs token"], "abc")
-                self.assertEqual(conf.get("ipod drive"), "G:")       # the settings file still read
+                self.assertEqual(conf.get("recheck missing days"), "30")   # the settings file still read
             finally:
                 wiki.KEYS = real
 
