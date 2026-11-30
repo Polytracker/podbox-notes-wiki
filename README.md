@@ -26,8 +26,16 @@ python notes_wiki.py
 The first run looks everything up and takes hours for a large library;
 later runs ask only about what's new or due, and cut only the banners whose
 pictures changed. Track notes are looked up alongside the rest, their
-progress in `Track notes log.txt`. Stop it at any point and run
-it again to carry on.
+progress in `Track notes log.txt` and beside the spinner. Stop it at any
+point and run it again to carry on.
+
+While a source takes a while to answer, a line says what's being looked
+up and what it's waiting on ("Identifying Points · waiting on MusicBrainz
+0:42"), and a source that is slow, unreachable or busy gets a yellow
+warning, once a minute at most. The run ends by saying how many requests
+went to each source, and lists the pages and banners it wrote, new or
+changed, in `Pages changed.txt`; on a run where nothing changed, nothing
+is written to the iPod.
 
 | Option | Does |
 | --- | --- |
@@ -61,12 +69,12 @@ Everything goes in `/Notes` on the iPod:
 
 | File | Page |
 | --- | --- |
-| `People/<Artist>.md` and `.jpg` | An artist's Bio: their bio, members, studio albums, other albums you have, albums they're credited on, pages that mention them |
+| `People/<Artist>.md` and `.jpg` | An artist's Bio: their bio, members, studio albums (yours always among them, linked), other albums you have, albums they're credited on, pages that mention them (not their own albums') |
 | `People/<Name>.md` and `.jpg` | A key person: a producer, engineer, session player and so on, with the albums of yours they worked on. Their photo comes from their Wikidata picture, else Discogs, always by their own ID, never by name |
 | `Albums/<Artist> - <Album>.md` and `.jpg` | The album: its facts with its highest UK and US chart places and certification, a strip of links to its other pages, its notes, critics' scores, key people and tracks with their play counts |
-| `Albums/<Artist> - <Album> - Credits.md` | Everyone credited, by group |
-| `Albums/<Artist> - <Album> - Other Appearances.md` | The people on it who are on other albums of yours |
-| `Albums/<Artist> - <Album> - Tracks.md` | Notes on its tracks, one section each |
+| `Albums/<Artist> - <Album> - Credits.md` | Everyone credited, by group, each with their roles small and dim in brackets, and where it was recorded (with `recorded at = yes`) |
+| `Albums/<Artist> - <Album> - Other Appearances.md` | The people on it who are on other albums of yours: by default other artists' albums only, not their own or their band's |
+| `Albums/<Artist> - <Album> - Tracks.md` | Notes on its tracks, one section each; a cover says whose song it is |
 | `.notes-wiki` | Tells the player a program wrote the wiki |
 
 An album's pages start with a strip of links in small text, **Bio ·
@@ -83,16 +91,35 @@ English article then tries its article in the artist's language, else in ten
 others, translated (never in place of an English one); Last.fm is only asked
 after that. Every
 track found that way, and every Last.fm write-up left with the reason, is
-listed in `Tracks by title.txt` after each run.
+listed in `Tracks by title.txt` after each run. A write-up that turns out
+to be the album's own article (a song's title that redirects to its album)
+is left out, except on a single.
+
+**Roles** read as the credit gives them, less a note that only repeats the
+role: "Drums (drum set)" is Drums, "Songwriter (Writer)" is Writer, and a
+band credited as itself is Band.
+
+**Covers**: a track MusicBrainz marks as a cover opens its notes with whose
+song it is. With `cover originals = yes`, the song's first recording ("A
+cover of Bob Dylan's "Maggie's Farm" (1965).", one request a song, once);
+otherwise its writers, from what's saved.
 
 A key person gets a page when they're key on two or more of your albums,
 or when a proper bio is found for them; everyone else stays plain text.
 Two people of one name are told apart by a code after the name in the
 file, `John Smith (a1b2c3d4).md`, which the player doesn't show.
 
+**Banners** are cut around the faces in an artist's or person's photo; an
+album cover is cut around a face only when the search is sure of it, else
+across its middle.
+
+**Names:** an artist named only in symbols (・・・・・・・・・) gets pages
+like any other. A name made only of full stops can't be a file name:
+tag it as the artist writes it.
+
 **Pages you edit are kept.** A page or banner is replaced only while it is
 still the one this program last wrote. Nothing is ever deleted: a page for
-an album you've since taken off stays until you delete it.
+an album you've since taken off, or retagged, stays until you delete it.
 
 **Pages of your own** go beside the music, not in `/Notes`: with
 `.notes-wiki` there, the player finds pages in `/Notes` only by the links

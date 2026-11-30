@@ -16,6 +16,10 @@ For someone changing the program. `README.md` is for someone running it.
 | `wiki/full.py` | The articles behind the album and Bio pages, saved whole: the Full sections (`album pages`, `bio pages`), the page trimmed to fit, and the chart line read from `{{Album chart}}` and `{{Certification Table Entry}}` |
 | `wiki/pages.py` | The pages, the strip of an album's pages, and the credits at each page's foot |
 | `wiki/write.py` | Banners, and writing `/Notes` |
+| `wiki/roles.py` | A credit's role as the pages show it: notes that only repeat the role left out, a band credited as itself, the small dim brackets |
+| `wiki/extras.py` | Where an album was recorded and whose song a cover is: the settings `recorded at` and `cover originals`, the requests they make (once each, given up after three failures) and the lines they give |
+| `wiki/symbols.py` | Artist folders named only in symbols, and names the copied keys would fold to nothing, patched into the copied scan and keys at import |
+| `wiki/watch.py` | What the run waits on: every request through `requests.Session` watched, the status line, the warnings, track notes' status file and the requests count at the end; a failed album lookup in `ids.py`'s two threads reported rather than left waiting |
 | `wiki/show.py` | How the run looks: the banner, stage headings, progress bars, the spinner and colours (plain lines when the output goes to a file; `NO_COLOR=1` turns colour off) |
 
 The copied scripts stay as they are, so a fix made in ipod-liner-notes is
@@ -46,7 +50,19 @@ taken by copying the file again. Anything this project needs goes in
    puts each page and banner. A banner is cut again only when the picture it
    comes from changed (judged by its files' names, sizes and dates, kept in
    `written.json`) or the banner is gone; raise `BANNER_VERSION` when
-   `write.banner()` changes. `titles.report()` writes `Tracks by title.txt`.
+   `write.banner()` changes. `titles.report()` writes `Tracks by title.txt`,
+   and the run writes `Pages changed.txt`.
+
+Between 3 and 4, with `recorded at` or `cover originals` on, `extras.fetch()`
+asks for the places and covers not saved yet. With `recorded at` on, places
+are also asked for in each album's own lookup (`extras.ask_with_albums()`
+adds them to `ids.LOOKUP_INC` before step 1), so only albums saved before
+need a request of their own.
+
+**Pages must come out the same on every run**, or every run rewrites them:
+nothing that reaches a page may come from iterating a set. `graph.Ordered`
+keeps each person's roles in the order they were credited; check with two
+offline runs under different `PYTHONHASHSEED`s and `diff -r`.
 
 `--offline` skips steps 1 and 2 and every request in step 3.
 
