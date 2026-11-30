@@ -48,8 +48,8 @@ desktop shortcut: right-click it, **Send to > Desktop**). In one window it:
 1. finds the iPod and iPod Liner Notes, offering to install any Python
    package that's missing;
 2. writes the notes wiki onto the iPod (`notes_wiki.py`);
-3. runs iPod Liner Notes: a read-only check of the iPod's disk, artist
-   photos, then the iPod's database and art cache, skipped when nothing on
+3. runs iPod Liner Notes: artist photos (and first a read-only check of the
+   iPod's disk, if you've switched that on in its settings), then the iPod's database and art cache, skipped when nothing on
    the iPod has changed since they last ran;
 4. ends with a line for each part, and waits for a key.
 
@@ -59,7 +59,7 @@ Then eject the iPod in File Explorer before unplugging it.
 library: every album, artist and person is looked up, and it says so when it
 starts. Stop it whenever you like (close the window or press Ctrl+C) and run
 it again: it carries on where it left off. After that, a run with nothing new
-takes about a minute, most of it the disk check; new music takes a few
+takes well under a minute (longer with the disk check on); new music takes a few
 seconds an album.
 
 ## Running the notes wiki on its own
