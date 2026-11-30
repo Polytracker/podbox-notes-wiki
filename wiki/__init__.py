@@ -47,3 +47,9 @@ ab.scan_library = _sym.scan_all(ab.scan_library, ab)
 ab.norm = _sym.keyed(ab.norm)
 _cr.fold = _sym.keyed(_cr.fold)
 _ids.fold = _sym.keyed(_ids.fold)
+
+from . import show as _show     # noqa: E402
+from . import watch as _watch   # noqa: E402
+
+_show.waiting = _watch.waiting
+_watch.start()

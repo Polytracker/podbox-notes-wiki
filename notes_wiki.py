@@ -31,7 +31,7 @@ import time
 from pathlib import Path
 
 import wiki                                    # noqa: F401  (liner/ on the path, settings file)
-from wiki import ab, full, graph, lookups, pages, people, show, titles
+from wiki import ab, full, graph, lookups, pages, people, show, titles, watch
 from wiki.write import Writer, banner
 import credits as cr
 import ids
@@ -72,8 +72,10 @@ def run_lookups(music, args, conf):
     code = (f"import sys; sys.path.insert(0, {str(root)!r}); import wiki; import track_notes as t; "
             "sys.exit(t.main(sys.argv[1:]) or 0)")
     log = open(TRACK_LOG, "w", encoding="utf-8")
+    status = STAGING / "track notes status.txt"
     tracks = subprocess.Popen([sys.executable, "-c", code] + common, cwd=str(root), stdout=log,
-                              stderr=subprocess.STDOUT, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+                              stderr=subprocess.STDOUT, env={**os.environ, "PYTHONIOENCODING": "utf-8",
+                                                            watch.STATUS: str(status)})
     show.info(f"Track notes are being looked up alongside, by track_notes.py (its output: {TRACK_LOG.name})")
     steps = [("Artists' bios and photos", ab.main), ("Album notes", ln.main), ("Credits", cr.main)]
     ok = True
@@ -85,7 +87,7 @@ def run_lookups(music, args, conf):
             break
         stage.done()
     stage = show.Stage("Track notes (by track_notes.py, alongside)")
-    with show.Spinner("Waiting for it to finish"):
+    with show.Spinner("Waiting for it to finish", watch.status_file(status, TRACK_LOG)):
         code = tracks.wait()
     log.close()
     tail = [l for l in TRACK_LOG.read_text(encoding="utf-8", errors="replace").splitlines() if l.strip()][-3:]

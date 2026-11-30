@@ -62,6 +62,9 @@ def clock(seconds):
 
 
 _line = threading.Lock()
+active = [0]            # a spinner is drawing: the status line keeps out
+drawn = [0.0]           # when a bar last drew: the status line waits a moment after
+waiting = lambda: ""    # what the run waits on (watch.py), shown beside a spinner
 
 
 def _say(text=""):
@@ -157,7 +160,7 @@ class Bar:
         now = time.time()
         if not force and now - self.last < 0.1 and self.n < self.total:
             return
-        self.last = now
+        self.last = drawn[0] = now
         size = max(10, min(30, width() - len(self.label) - 40))
         filled = int(size * self.n / self.total)
         bar = green(FULL * filled) + grey(EMPTY * (size - filled))
@@ -176,11 +179,12 @@ class Bar:
 class Spinner:
     """A turning mark and the time spent, while waiting on something that has
     no count. Used as `with show.Spinner("Asking Wikidata"):`."""
-    def __init__(self, label):
-        self.label = label
+    def __init__(self, label, note=None):
+        self.label, self.note = label, note
 
     def __enter__(self):
         self.start, self.stop = time.time(), threading.Event()
+        active[0] += 1
         if LIVE:
             self.thread = threading.Thread(target=self._turn, daemon=True)
             self.thread.start()
@@ -189,14 +193,17 @@ class Spinner:
     def _turn(self):
         n = 0
         while not self.stop.wait(0.1):
+            extra = " · ".join(x for x in ((self.note or (lambda: ""))(), waiting()) if x)
+            extra = (" " + extra)[: max(0, width() - len(self.label) - 14)]
             with _line:
                 OUT.write(f"\r\033[K  {cyan(SPIN[n % len(SPIN)])} {self.label} "
-                          f"{grey(clock(time.time() - self.start))}")
+                          f"{grey(clock(time.time() - self.start) + extra)}")
                 OUT.flush()
             n += 1
 
     def __exit__(self, *exc):
         self.stop.set()
+        active[0] = max(0, active[0] - 1)
         if LIVE:
             self.thread.join()
             with _line:
