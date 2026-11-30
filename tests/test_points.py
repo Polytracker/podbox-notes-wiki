@@ -63,6 +63,33 @@ class StudioAlbums(unittest.TestCase):
                                           {"id": "rg2", "title": "MAHAL"}], own), 0)
 
 
+class GoneFromMusicBrainz(unittest.TestCase):
+    """An artist ID MusicBrainz no longer has (404) is an answer with no
+    albums, so its short list is marked checked, not asked every run."""
+    class Session:
+        def __init__(self, code):
+            self.code = code
+
+        def get(self, url, params=None, headers=None, timeout=None):
+            reply = type("Reply", (), {})()
+            reply.status_code = self.code
+            reply.json = lambda: {"release-groups": [], "release-group-count": 0}
+            return reply
+
+    def setUp(self):
+        lookups._mb_last[0] = 0.0
+        self.gap, lookups.MB_GAP = lookups.MB_GAP, 0
+
+    def tearDown(self):
+        lookups.MB_GAP = self.gap
+
+    def test_not_found_is_no_albums(self):
+        self.assertEqual(lookups.mb_albums("gone", self.Session(404)), [])
+
+    def test_busy_is_still_no_answer(self):
+        self.assertIsNone(lookups.mb_albums("busy", self.Session(503)))
+
+
 class SymbolNames(unittest.TestCase):
     """Joe, 30 Nov: ・・・・・・・・・ (dotstokyo) was skipped for its name."""
     def test_scanned(self):

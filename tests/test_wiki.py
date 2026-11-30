@@ -331,7 +331,7 @@ class StudioAlbums(unittest.TestCase):
             return mock.Mock(ok=True, json=lambda: self.WD)
         with mock.patch.object(lookups, "sparql", side_effect=sparql), \
                 mock.patch.object(lookups, "wikidata_by_mbid", return_value={}), \
-                mock.patch.object(lookups, "mb_once", side_effect=lambda s, u, p: mb_calls.append(p["artist"])):
+                mock.patch.object(lookups, "mb_once", side_effect=lambda s, u, p, **kw: mb_calls.append(p["artist"])):
             got = lookups.discographies(artists, session=object(), mb=True, dc=dc, say=lambda s: None)
         return got, mb_calls
 

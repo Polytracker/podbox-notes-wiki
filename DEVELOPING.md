@@ -18,6 +18,7 @@ For someone changing the program. `README.md` is for someone running it.
 | `wiki/write.py` | Banners, and writing `/Notes` |
 | `wiki/roles.py` | A credit's role as the pages show it: notes that only repeat the role left out, a band credited as itself, the small dim brackets |
 | `wiki/extras.py` | Where an album was recorded and whose song a cover is: the settings `recorded at` and `cover originals`, the requests they make (once each, given up after three failures) and the lines they give |
+| `wiki/tagcache.py` | Each track's tags kept in `notes wiki\tags.json` by path, size and date, patched into `ids.read_track` and `ids.scan` at import: a run reads only the files that are new or changed |
 | `wiki/symbols.py` | Artist folders named only in symbols, and names the copied keys would fold to nothing, patched into the copied scan and keys at import |
 | `wiki/watch.py` | What the run waits on: every request through `requests.Session` watched; the copied scripts' `time` swapped for one whose sleep after a failed reply is a countdown (pacing under 2 s never shows); their retrying requests (`RETRIES`) wrapped for "try 3 of 6" and a line when the last fails; what's looked up from `ids.py`'s threads and the copied stages' progress lines; track notes' status file; the requests count and the skipped items at the end. Any new script or retry loop: add it to `CLOCKED` and `RETRIES`, and read working rule 20 |
 | `wiki/show.py` | How the run looks: the banner, stage headings, progress bars, the spinner and colours (plain lines when the output goes to a file; `NO_COLOR=1` turns colour off) |
@@ -33,7 +34,8 @@ taken by copying the file again. Anything this project needs goes in
    `artist_bios.py`, `liner_notes.py`, `credits.py` one after another (they
    ask MusicBrainz, one request a second in all), with `track_notes.py`
    alongside as a process of its own (Wikidata, Wikipedia, Last.fm only; its
-   output in `Track notes log.txt`). Their own files go into
+   output in `Track notes log.txt`). `ids.py` reads the tags only of files
+   that are new or changed since the last run (`wiki/tagcache.py`). Their own files go into
    `%APPDATA%\RockboxArtistArt\notes wiki\liner files`, never onto the iPod;
    what matters is what they save.
 2. In a background thread, Wikidata and Wikipedia only, one request at a time:
@@ -62,7 +64,10 @@ need a request of their own.
 **Pages must come out the same on every run**, or every run rewrites them:
 nothing that reaches a page may come from iterating a set. `graph.Ordered`
 keeps each person's roles in the order they were credited; check with two
-offline runs under different `PYTHONHASHSEED`s and `diff -r`.
+offline runs under different `PYTHONHASHSEED`s and `diff -r`. `notes_wiki.py`
+also runs itself with `PYTHONHASHSEED=0`, so the copied scripts' own files,
+which do list sets, come out the same while the library is unchanged; a
+changed library can still reorder them, so the rule for pages stands.
 
 `--offline` skips steps 1 and 2 and every request in step 3.
 

@@ -134,7 +134,8 @@ this program writes. See the PodBox notes guide.
 The lookups save what they find in `%APPDATA%\RockboxArtistArt`, the same
 folder ipod-liner-notes uses, so anything either has already looked up is
 not asked for again. This project's own lookups are in its `notes wiki`
-folder there.
+folder there. Each track's tags are kept there too (`tags.json`), so a run
+reads only the files that are new or changed since the last one.
 
 ## Other tools
 

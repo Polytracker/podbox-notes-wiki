@@ -30,6 +30,18 @@ import sys
 import time
 from pathlib import Path
 
+# Python orders a set by a seed it picks at random each run, and the copied
+# scripts write sets in that order. With a fixed seed, unchanged data writes
+# unchanged files.
+if __name__ == "__main__" and os.environ.get("PYTHONHASHSEED") != "0":
+    import subprocess
+    child = subprocess.Popen([sys.executable] + sys.argv, env={**os.environ, "PYTHONHASHSEED": "0"})
+    while True:
+        try:
+            sys.exit(child.wait())
+        except KeyboardInterrupt:              # Ctrl+C reaches the run as well; wait for it to stop
+            pass
+
 import wiki                                    # noqa: F401  (liner/ on the path, settings file)
 from wiki import ab, extras, full, graph, lookups, pages, people, show, titles, watch
 from wiki.write import Writer, banner

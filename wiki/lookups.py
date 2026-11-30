@@ -98,9 +98,11 @@ def _checked(a, field):
 _mb_last = [0.0]
 
 
-def mb_once(session, url, params, timeout=30):
+def mb_once(session, url, params, timeout=30, missing=None):
     """One MusicBrainz request, a second apart, not retried: a busy answer is
-    None at once, so a busy MusicBrainz costs seconds, not minutes."""
+    None at once, so a busy MusicBrainz costs seconds, not minutes. A 404
+    (an ID MusicBrainz no longer has) is `missing`, so a caller can count it
+    as an answer."""
     wait = _mb_last[0] + MB_GAP - time.time()
     if wait > 0:
         time.sleep(wait)
@@ -110,6 +112,8 @@ def mb_once(session, url, params, timeout=30):
                         timeout=timeout)
     except ab.NET_ERRORS:
         return None
+    if r.status_code == 404:
+        return missing
     try:
         return r.json() if r.status_code == 200 else None
     except ValueError:
@@ -118,10 +122,11 @@ def mb_once(session, url, params, timeout=30):
 
 def mb_albums(mbid, site):
     """The studio albums MusicBrainz has for an artist, or None if it didn't
-    answer. `site` is a requests session (one try a request) or an ids.Site."""
+    answer; none for an artist it no longer has. `site` is a requests session
+    (one try a request) or an ids.Site."""
     groups, offset = [], 0
     get = site.get if isinstance(site, ids.Site) else \
-        (lambda url, params: mb_once(site, url, params))
+        (lambda url, params: mb_once(site, url, params, missing={}))
     while True:
         data = get(f"{ids.MB}release-group", {"artist": mbid, "type": "album", "limit": 100,
                                                "offset": offset, "fmt": "json"})

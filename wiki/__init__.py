@@ -42,11 +42,13 @@ ab.settings = settings
 import credits as _cr           # noqa: E402
 import ids as _ids              # noqa: E402
 from . import symbols as _sym   # noqa: E402
+from . import tagcache as _tags  # noqa: E402
 
 ab.scan_library = _sym.scan_all(ab.scan_library, ab)
 ab.norm = _sym.keyed(ab.norm)
 _cr.fold = _sym.keyed(_cr.fold)
 _ids.fold = _sym.keyed(_ids.fold)
+_tags.install(_ids, lambda: ab.CACHE.parent / "notes wiki")
 
 from . import show as _show     # noqa: E402
 from . import watch as _watch   # noqa: E402
