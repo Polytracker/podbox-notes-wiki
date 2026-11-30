@@ -29,11 +29,15 @@ pictures changed. Track notes are looked up alongside the rest, their
 progress in `Track notes log.txt` and beside the spinner. Stop it at any
 point and run it again to carry on.
 
-While a source takes a while to answer, a line says what's being looked
-up and what it's waiting on ("Identifying Points · waiting on MusicBrainz
-0:42"), and a source that is slow, unreachable or busy gets a yellow
-warning, once a minute at most. The run ends by saying how many requests
-went to each source, and lists the pages and banners it wrote, new or
+While it waits, one line, rewritten in place, says what's being looked
+up, why it's waiting, which try comes next and in how long, counting
+down: "Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 3 of
+6 in 7 s". When a source gives up on something, a line says so and stays,
+and the item is asked for again next run; "MusicBrainz answering again"
+follows when it does. Written to a file instead of a window, each problem
+is a warning line, once a minute at most. The run ends by saying how many requests
+went to each source, names anything a source didn't answer, and lists
+the pages and banners it wrote, new or
 changed, in `Pages changed.txt`; on a run where nothing changed, nothing
 is written to the iPod.
 

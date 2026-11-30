@@ -19,7 +19,7 @@ For someone changing the program. `README.md` is for someone running it.
 | `wiki/roles.py` | A credit's role as the pages show it: notes that only repeat the role left out, a band credited as itself, the small dim brackets |
 | `wiki/extras.py` | Where an album was recorded and whose song a cover is: the settings `recorded at` and `cover originals`, the requests they make (once each, given up after three failures) and the lines they give |
 | `wiki/symbols.py` | Artist folders named only in symbols, and names the copied keys would fold to nothing, patched into the copied scan and keys at import |
-| `wiki/watch.py` | What the run waits on: every request through `requests.Session` watched, the status line, the warnings, track notes' status file and the requests count at the end; a failed album lookup in `ids.py`'s two threads reported rather than left waiting |
+| `wiki/watch.py` | What the run waits on: every request through `requests.Session` watched; the copied scripts' `time` swapped for one whose sleep after a failed reply is a countdown (pacing under 2 s never shows); their retrying requests (`RETRIES`) wrapped for "try 3 of 6" and a line when the last fails; what's looked up from `ids.py`'s threads and the copied stages' progress lines; track notes' status file; the requests count and the skipped items at the end. Any new script or retry loop: add it to `CLOCKED` and `RETRIES`, and read working rule 20 |
 | `wiki/show.py` | How the run looks: the banner, stage headings, progress bars, the spinner and colours (plain lines when the output goes to a file; `NO_COLOR=1` turns colour off) |
 
 The copied scripts stay as they are, so a fix made in ipod-liner-notes is
