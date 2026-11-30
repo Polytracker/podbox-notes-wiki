@@ -63,5 +63,29 @@ class StudioAlbums(unittest.TestCase):
                                           {"id": "rg2", "title": "MAHAL"}], own), 0)
 
 
+class SymbolNames(unittest.TestCase):
+    """Joe, 30 Nov: ・・・・・・・・・ (dotstokyo) was skipped for its name."""
+    def test_scanned(self):
+        import tempfile
+        from wiki import ab
+        with tempfile.TemporaryDirectory() as t:
+            music = Path(t)
+            (music / "・・・・・・・・・" / "Blank").mkdir(parents=True)
+            (music / "・・・・・・・・・" / "Blank" / "1. Ne.flac").write_bytes(b"")
+            (music / "・・・" / "Empty").mkdir(parents=True)           # no music: still skipped
+            names = ab.scan_library(music)
+            self.assertEqual(list(names), ["・・・・・・・・・"])
+
+    def test_keys(self):
+        from wiki import ab
+        import credits as cr
+        import ids
+        self.assertEqual(cr.fold("・・・・・・・・・"), "・・・・・・・・・")
+        self.assertEqual(ids.fold("･･･"), "・・・")               # half-width dots too
+        self.assertEqual(ab.norm("・・・・・・・・・"), "・・・・・・・・・")
+        self.assertEqual(cr.fold("Radiohead"), "radiohead")
+        self.assertEqual(cr.fold(""), "")
+
+
 if __name__ == "__main__":
     unittest.main()
