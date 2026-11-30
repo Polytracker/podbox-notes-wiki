@@ -98,7 +98,7 @@ def _checked(a, field):
 _mb_last = [0.0]
 
 
-def mb_once(session, url, params):
+def mb_once(session, url, params, timeout=30):
     """One MusicBrainz request, a second apart, not retried: a busy answer is
     None at once, so a busy MusicBrainz costs seconds, not minutes."""
     wait = _mb_last[0] + MB_GAP - time.time()
@@ -107,10 +107,13 @@ def mb_once(session, url, params):
     _mb_last[0] = time.time()
     try:
         r = session.get(url, params=params, headers={"User-Agent": ids.UA, "Accept": "application/json"},
-                        timeout=30)
+                        timeout=timeout)
     except ab.NET_ERRORS:
         return None
-    return r.json() if r.status_code == 200 else None
+    try:
+        return r.json() if r.status_code == 200 else None
+    except ValueError:
+        return None
 
 
 def mb_albums(mbid, site):

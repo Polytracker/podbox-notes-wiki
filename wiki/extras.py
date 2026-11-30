@@ -194,26 +194,32 @@ def cover_lines(album, rec, rel):
 
 
 # ---------------------------------------------------------------- asking
-def fetch(lib, records, mbrel, site, busy_max, places=True, originals=True):
+TIMEOUT = 15        # these are extras: a slow MusicBrainz isn't waited for long
+
+
+def fetch(lib, records, mbrel, session, busy_max, places=True, originals=True):
     """Asks MusicBrainz for what isn't saved: the places of releases saved
-    before "recorded at" was on, then the songs they mark as covers. Nothing
-    asked twice; a run that finds MusicBrainz not answering leaves the rest
-    for the next."""
+    before "recorded at" was on, then the songs they mark as covers. Each
+    request is tried once (lookups.mb_once), so a MusicBrainz that isn't
+    answering costs under a minute: after busy_max failures in a row the
+    rest wait for the next run. Nothing is asked twice."""
+    from . import lookups
     want = sorted({((records.get(k) or {}).get("mb") or {}).get("id") for k in lib} - {None}) if places else []
     want = [r for r in want if not saved("mbplace", r)]
     works = sorted({w["id"] for k, rel in mbrel.items() for w in covers(rel).values()}) if originals else []
     works = [w for w in works if not saved("mbwork", w)]
+    busy = 0
     for label, kind, todo, url, inc in (
             ("Where albums were recorded", "mbplace", want, "release", PLACE_INC),
             ("Songs covered, their originals", "mbwork", works, "work", WORK_INC)):
         if not todo:
             continue
-        bar, busy, got = show.Bar(label, len(todo)), 0, 0
+        bar, got = show.Bar(label, len(todo)), 0
         for key in todo:
             bar.update()
             if busy >= busy_max:
                 continue
-            data = site.get(f"{ids.MB}{url}/{key}", {"inc": inc, "fmt": "json"})
+            data = lookups.mb_once(session, f"{ids.MB}{url}/{key}", {"inc": inc, "fmt": "json"}, TIMEOUT)
             if data is None:
                 busy += 1
                 continue
@@ -221,8 +227,8 @@ def fetch(lib, records, mbrel, site, busy_max, places=True, originals=True):
             ids.save_release(kind, key, data)
             got += 1
         bar.close(f"{got} of {len(todo)}")
-        if busy >= busy_max:
-            show.warn("MusicBrainz isn't answering: the rest are asked for next run")
+    if busy >= busy_max:
+        show.warn("MusicBrainz isn't answering: the rest are asked for next run")
 
 
 def counts(lib, records, mbrel):

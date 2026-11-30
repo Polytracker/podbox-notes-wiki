@@ -76,6 +76,27 @@ class AskedWithAlbums(unittest.TestCase):
             ids.LOOKUP_INC, ids.save_release = inc, save
 
 
+class Fetching(unittest.TestCase):
+    def test_a_dead_musicbrainz_is_given_up_on(self):
+        """Joe, 30 Nov: a MusicBrainz that isn't answering cost minutes a request."""
+        import io
+        from wiki import lookups, show
+        calls = []
+        once, saved, out = lookups.mb_once, ex.saved, show.OUT
+        lookups.mb_once = lambda session, url, params, timeout=30: calls.append((url, timeout))
+        ex.saved = lambda kind, key: None
+        show.OUT = io.StringIO()
+        try:
+            lib = {f"A - {n}": {"artist": "A", "tracks": []} for n in range(10)}
+            records = {k: {"mb": {"id": f"rel{n}"}} for n, k in enumerate(lib)}
+            ex.fetch(lib, records, {}, None, 3)
+            self.assertEqual(len(calls), 3)
+            self.assertEqual(calls[0][1], ex.TIMEOUT)
+            self.assertIn("MusicBrainz isn't answering", show.OUT.getvalue())
+        finally:
+            lookups.mb_once, ex.saved, show.OUT = once, saved, out
+
+
 class Covers(unittest.TestCase):
     WORK = {"id": "w1", "title": "Maggie’s Farm", "relations": [
         {"target-type": "artist", "type": "composer", "artist": {"name": "Bob Dylan"}},

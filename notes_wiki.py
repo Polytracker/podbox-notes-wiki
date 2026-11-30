@@ -235,7 +235,7 @@ def main(argv=None):
     places, originals = ab.setting_on(conf, extras.RECORDED_AT, False), ab.setting_on(conf, extras.ORIGINALS, False)
     if online and (places or originals):
         stage = show.Stage("Where albums were recorded, and the songs they cover")
-        extras.fetch(lib, records, g.mbrel, mb, lookups.BUSY_MAX, places, originals)
+        extras.fetch(lib, records, g.mbrel, session, lookups.BUSY_MAX, places, originals)
         rec_n, cov = extras.counts(lib, records, g.mbrel)
         stage.done(f"{rec_n:,} albums with where they were recorded; {sum(cov.values()):,} covers, "
                    f"{cov['original']:,} with the original")
