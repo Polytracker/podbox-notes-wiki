@@ -1,4 +1,4 @@
-# PodBox Notes Wiki
+# iPod Liner Notes: the notes wiki
 
 Writes a whole wiki of Markdown pages for the PodBox **Liner Notes and
 Biographies** viewer: a page for every artist and album in your library,
@@ -6,7 +6,7 @@ its credits, its tracks' notes and the key people who made it, linked to
 one another. Without it the viewer shows only the pages you write by hand.
 
 It is a separate project from
-[ipod-liner-notes](https://github.com/Polytracker/ipod-liner-notes), which
+[ipod-liner-notes-old](https://github.com/Polytracker/ipod-liner-notes-old), which
 writes the files for Polytracker's own Liner Notes build. The lookups are
 copied from there (`liner/`); that project is never changed by this one.
 
@@ -22,12 +22,13 @@ Once, on any Windows PC:
 1. **Python 3.10 or later**, from [python.org](https://www.python.org/downloads/).
    On the installer's first screen, tick **Add python.exe to PATH**.
 2. **This program.** On this page, **Code > Download ZIP**, then extract it
-   somewhere to keep, such as `Documents\PodBox Notes Wiki`.
-3. **[iPod Liner Notes](https://github.com/Polytracker/ipod-liner-notes)**
+   somewhere to keep, such as `Documents\iPod Liner Notes Wiki`.
+3. **[iPod Liner Notes, the older tool](https://github.com/Polytracker/ipod-liner-notes-old)**
    (optional, recommended): it adds the artist photos and updates the iPod's
    database and art cache after the wiki is written. Download it the same
-   way and extract it **beside** this folder, as `Documents\iPod Liner Notes`,
-   so it's found by itself. Put it anywhere else and you're asked where, once.
+   way and extract it **beside** this folder (both in `Documents`, say):
+   any folder next to this one with `iPod Liner Notes.bat` in it is found by
+   itself. Put it anywhere else and you're asked where, once.
 4. **Keys** (optional): each adds a source. See **Settings** below.
 5. **The iPod** needs the PodBox build from the `notes-wiki` branch, switched
    on at least once since it was installed.

@@ -179,7 +179,7 @@ def main(argv=None):
     began = time.time()
     online = not args.offline
     out = Path(args.out) / "Notes" if args.out else drive / "Notes"
-    about = (f"The notes wiki for PodBox{DOT}{'looking everything up' if online else 'offline: from what is saved'}"
+    about = (f"iPod Liner Notes: the notes wiki{DOT}{'looking everything up' if online else 'offline: from what is saved'}"
              f"{DOT}writing to {out}" + (f"{DOT}dry run: nothing written" if args.dry_run else ""))
     if os.environ.get("PODBOX_IPOD"):           # Update iPod.bat has shown the banner
         show.Stage("The notes wiki")

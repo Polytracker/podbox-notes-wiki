@@ -70,10 +70,15 @@ def find_ipod(setting):
 
 
 def liner_candidates():
-    names = ("iPod Liner Notes", "ipod-liner-notes")
+    """Folders beside this one, or beside its folder, the usual names first."""
+    names = ("iPod Liner Notes", "ipod-liner-notes-old", "ipod-liner-notes-old-main", "ipod-liner-notes")
     for base in (HERE.parent, HERE.parent.parent):
         for name in names:
             yield base / name
+        try:
+            yield from sorted(d for d in base.iterdir() if d.is_dir() and d.name not in names)
+        except OSError:
+            pass
 
 
 def save_setting(path, value):
@@ -127,7 +132,7 @@ def main(argv=None):
     import wiki
     global show
     from wiki import show
-    show.banner("  Update iPod: the notes wiki, then artist photos and the iPod's database and art cache")
+    show.banner("  iPod Liner Notes: the notes wiki, then artist photos and the iPod's database and art cache")
     conf = wiki.settings()
     drive = find_ipod(conf.get("ipod drive"))
     if not drive:

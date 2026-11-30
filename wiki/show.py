@@ -78,7 +78,7 @@ def _say(text=""):
 
 
 # ---------------------------------------------------------------- the banner
-# "podbox liner notes" beside a boxed note, drawn in pixels two to a character
+# "ipod liner notes" beside a boxed note, drawn in pixels two to a character
 # (▀ ▄ █). Each glyph is nine rows: ascenders 0-1, x-height 2-6, descenders 7-8.
 MARK = ["##########", "#........#", "#....##..#", "#....#.#.#", "#....#...#",
         "#....#...#", "#..###...#", "#.####...#", "#..##....#", "##########"]
@@ -97,7 +97,7 @@ GLYPHS = {
     "s": ["....", "....", ".###", "#...", ".##.", "...#", "###.", "....", "...."],
     " ": ["..", "..", "..", "..", "..", "..", "..", "..", ".."],
 }
-TITLE = "podbox liner notes"
+TITLE = "ipod liner notes"
 SUNSET = ((255, 200, 60), (255, 160, 40), (255, 110, 30), (240, 70, 70), (200, 50, 120))
 
 
