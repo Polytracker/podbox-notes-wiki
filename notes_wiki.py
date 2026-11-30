@@ -398,6 +398,8 @@ def main(argv=None):
                   f"iPod can't tell their names apart, so they share one page: check {w.artist_page[names[0]]}")
     line = watch.requests_line(*([str(STAGING / "track notes status.txt") + ".counts"] if online else []))
     show.info(f"Asked online this run: {line}" if line else "Nothing asked online this run")
+    if watch.skipped_line():
+        show.warn(watch.skipped_line())
     print()
     show.good(show.bold(f"Done in {show.clock(time.time() - began)}. ") +
               (f"The wiki is in {out}." if not args.dry_run else "Dry run: nothing was written."))

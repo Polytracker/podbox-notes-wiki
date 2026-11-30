@@ -1,19 +1,39 @@
-"""What the run is waiting on.
+"""What the run is waiting on, and for how long.
 
-Every request the run makes, the copied scripts' included, goes through
-requests' Session. Watching it gives one line, rewritten in place, while a
-request takes a while ("Identifying Points · waiting on MusicBrainz 0:42"),
-and a warning when a source is slow or busy, at most once a minute for each
-source. A quick busy reply that clears at once shows nothing.
+At every moment the person running it should be able to tell what's
+happening, why it's waiting, for how long, what happens next, and that it
+isn't stuck (Joe, 26 and 30 Nov). In a window that is one line, rewritten
+four times a second:
+
+  waiting on a slow request   Points (2 of 3) · waiting on MusicBrainz 0:12 · try 3 of 6
+  between tries               Points (2 of 3) · MusicBrainz is busy (503) · try 3 of 6 in 7 s
+
+and a printed line, which stays, when a source gives up on an item or
+comes back:
+
+  ! MusicBrainz didn't answer Points after 6 tries (about 1 min) · skipped for now, asked again next run
+  ✓ MusicBrainz answering again
+
+How, without changing the copied scripts (liner/): every request goes
+through requests' Session, which is watched; their `time` is swapped for
+one whose sleep is a countdown when it follows a failed reply (a wait
+under PAUSED seconds, their pacing between requests, is never shown);
+their retrying functions (RETRIES) are wrapped so a try has its "of N" and
+the last failed try its line. What is being looked up comes from ids.py's
+two lookup threads, and from the copied stages' own progress lines
+(" 12/160 Toro Y Moi").
 
 Track notes runs as a process of its own with its output in a log: its
-watcher writes what it's waiting on to a status file, and the main window's
-spinner shows that and the log's latest count.
+watcher writes the same line to a status file, and the main window's
+spinner shows that and the log's latest count. Written to a file (no
+window), each problem is a warning line instead, at most once a minute for
+each source.
 """
 import atexit
 import json
 import os
 import re
+import sys
 import threading
 import time
 from collections import Counter
@@ -27,17 +47,34 @@ SOURCES = (("musicbrainz.org", "MusicBrainz"), ("discogs.com", "Discogs"), ("wik
            ("audioscrobbler.com", "Last.fm"), ("last.fm", "Last.fm"), ("deepl.com", "DeepL"),
            ("theaudiodb.com", "TheAudioDB"), ("deezer.com", "Deezer"), ("fanart.tv", "fanart.tv"),
            ("coverartarchive.org", "Cover Art Archive"), ("apple.com", "Apple"))
-SLOW = 4            # seconds before a request shows on the status line
-QUIET = 60          # the same warning about one source at most once a minute
+SLOW = 4            # seconds before an open request shows
+PAUSED = 2          # a sleep this long after a failed reply is a retry; shorter is pacing
+LONG = 10           # a sleep this long with no failed reply before it (a source's own limit) shows too
+RECENT = 5          # a failed reply this recent explains a sleep
+QUIET = 60          # the same warning about one source at most once a minute (to a file)
 STATUS = "NOTES_WIKI_STATUS"    # the status file's path, for track notes
+# (script, function, tries): the copied scripts' retrying requests, and the wiki's own
+RETRIES = (("ids", "Site.get", 6), ("artist_bios", "mb_get", 6), ("artist_bios", "wiki_get", 4),
+           ("wiki.lookups", "sparql", 4))
+CLOCKED = ("ids", "artist_bios", "liner_notes", "track_notes", "credits", "translate", "art_fetch",
+           "wiki.lookups")
+ITEM = re.compile(r"^\s*(\d+)/(\d+)\s+(.+?)\s*$")
 
 _lock = threading.Lock()
-_open = {}          # request -> (source, start)
+_open = {}          # request -> (source, start, thread, ask)
+_tries = {}         # (thread, ask) -> (failed tries so far, first failure's time)
+_fail = {}          # thread -> (source, why, when, ask): its last failed reply
+_limit = {}         # thread -> tries its retrying function makes
+_pauses = {}        # thread -> (text before the count, until)
+_doing = {}         # thread -> what it's looking up
+_item = ["", 0.0]   # the copied stages' latest progress line's item, and when
 _busy = {}          # source -> busy replies in a row
 _said = {}          # (source, kind) -> when
-_last = [""]        # the latest warning, for the status file
-doing = [""]        # what's being looked up, when a stage says ("Identifying Points")
+_down = set()       # sources that gave up on something and haven't answered since
+_last = [""]        # the latest problem, for the status file
+doing = [""]        # what's being looked up, when a stage says
 asked = Counter()   # requests this run, by source, for the line at the end
+skipped = []        # (source, item) given up on this run, for the end
 
 
 def source(url):
@@ -46,58 +83,196 @@ def source(url):
 
 
 def _warn(src, kind, text):
+    """A source's problem: in a window the status line says it as it
+    happens, so only a file gets the line."""
     now = time.time()
     with _lock:
-        if now - _said.get((src, kind), 0) < QUIET:
+        _last[0] = text
+        if show.LIVE or now - _said.get((src, kind), 0) < QUIET:
             return
         _said[(src, kind)] = now
-        _last[0] = text
     show.warn(text)
 
 
+def _what(thread=None):
+    """What a thread is looking up: ids.py's album, else the copied stage's
+    latest progress line (from this stage, in the last two minutes), else a
+    stage's own word."""
+    th = thread or threading.get_ident()
+    if _doing.get(th):
+        return _doing[th]
+    if _item[0] and time.time() - _item[1] < 120 and _item[1] >= show.stage_start[0]:
+        return _item[0]
+    return doing[0]
+
+
+def _try_text(th, ask, ahead=1):
+    n = _tries.get((th, ask), (0, 0))[0]
+    if not n:
+        return ""
+    limit = _limit.get(th)
+    return f" · try {n + ahead}" + (f" of {limit}" if limit else "")
+
+
 def waiting():
-    """The status text: what's being looked up and the slowest request open
-    for SLOW seconds or more, else ""."""
+    """The status text: a pause counting down, else the slowest request open
+    SLOW seconds or more, each with what it's for; else ""."""
     now = time.time()
     with _lock:
-        slow = [(start, src) for src, start in _open.values() if now - start >= SLOW]
+        pauses = sorted(_pauses.values(), key=lambda p: p[1])
+        slow = sorted((start, src, th, ask) for src, start, th, ask in _open.values() if now - start >= SLOW)
+    if pauses:
+        head, until = pauses[0]
+        return f"{head}{max(1, int(until - now + 0.999))} s"
     if not slow:
         return ""
-    start, src = min(slow)
-    what = f"{doing[0]} · " if doing[0] else ""
-    return f"{what}waiting on {src} {show.clock(now - start)}"
+    start, src, th, ask = slow[0]
+    what = _what(th)
+    return (f"{what} · " if what else "") + f"waiting on {src} {show.clock(now - start)}" + _try_text(th, ask)
 
 
-def _wrap(request):
-    def wrapped(self, method, url, *args, **kw):
-        src, key = source(url), object()
-        with _lock:
-            _open[key] = (src, time.time())
-            asked[src] += 1
-        try:
-            r = request(self, method, url, *args, **kw)
-        except requests.Timeout:
-            _warn(src, "slow", f"{src} is slow: no answer after {kw.get('timeout') or '?'} s")
-            raise
-        except requests.ConnectionError:
-            _warn(src, "down", f"Can't reach {src} at the moment")
-            raise
-        finally:
-            with _lock:
-                _open.pop(key, None)
-        if r.status_code in (429, 500, 502, 503, 504):
-            with _lock:
-                _busy[src] = n = _busy.get(src, 0) + 1
-            if n >= 2:
-                wait = r.headers.get("Retry-After")
-                _warn(src, "busy", f"{src} is busy ({r.status_code}): waiting for it"
-                      + (f", {wait} s at a time" if wait and wait.isdigit() and int(wait) > 1 else ""))
+def _failed(src, why, ask):
+    th, now = threading.get_ident(), time.time()
+    with _lock:
+        n, first = _tries.get((th, ask), (0, now))
+        _tries[(th, ask)] = (n + 1, first)
+        _fail[th] = (src, why, now, ask)
+
+
+def _answered(src, ask):
+    th = threading.get_ident()
+    with _lock:
+        _tries.pop((th, ask), None)
+        _fail.pop(th, None)
+        back = src in _down
+        _down.discard(src)
+    if back:
+        show.good(f"{src} answering again")
+
+
+def pause(secs, sleep=time.sleep):
+    """A copied script's sleep. After a failed reply it's a retry: counted
+    down with why and which try comes next. A long wait asked for without one
+    (a source's own limit) is counted down too; a short one is pacing, not
+    shown."""
+    th, now = threading.get_ident(), time.time()
+    fail = _fail.get(th)
+    what = _what(th)
+    lead = f"{what} · " if what else ""
+    if fail and now - fail[2] < RECENT and secs >= PAUSED:
+        src, why, _, ask = fail
+        n, limit = _tries.get((th, ask), (0, 0))[0], _limit.get(th)
+        if limit and n >= limit:
+            return                              # after the last try a copied script still waits: no point
         else:
-            with _lock:
-                _busy[src] = 0
-        return r
-    wrapped.__wrapped__ = request
+            head = f"{lead}{src} {why}{_try_text(th, ask)} in "
+    elif secs >= LONG:
+        head = f"{lead}a pause the source asks for, "
+    else:
+        return sleep(secs)
+    with _lock:
+        _pauses[th] = (head, now + secs)
+    try:
+        end = now + secs
+        while True:
+            left = end - time.time()
+            if left <= 0:
+                break
+            sleep(min(0.25, left))
+    finally:
+        with _lock:
+            _pauses.pop(th, None)
+
+
+class _Clock:
+    """A copied script's `time`, its sleep going through pause()."""
+    def __init__(self, real):
+        self._real = real
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    def sleep(self, secs):
+        pause(secs, self._real.sleep)
+
+
+def _name(what):
+    """"Identifying Points (2 of 3)" -> "Points"."""
+    what = re.sub(r"\s*\(\d+ of \d+\)$", "", what or "")
+    return re.sub(r"^Identifying ", "", what)
+
+
+def retried(fn, limit):
+    """A copied script's retrying request: its tries numbered "of limit",
+    and one line, kept for the end of the run, when the last one fails."""
+    def wrapped(*args, **kw):
+        th = threading.get_ident()
+        outer = _limit.get(th)
+        _limit[th] = limit
+        try:
+            return fn(*args, **kw)
+        finally:
+            if outer:
+                _limit[th] = outer
+            else:
+                _limit.pop(th, None)
+            fail = _fail.get(th)
+            got = _tries.get((th, fail[3])) if fail else None
+            if got and got[0] >= limit:
+                src, item = fail[0], _name(_what(th))
+                took = time.time() - got[1]
+                about = f"about {max(1, round(took / 60))} min" if took >= 60 else f"{round(took)} s"
+                text = (f"{src} didn't answer " + (f"{item} " if item else "")
+                        + f"after {limit} tries ({about}) · "
+                        + ("skipped for now, asked again next run" if item else "carrying on without it"))
+                with _lock:
+                    _tries.pop((th, fail[3]), None)
+                    _fail.pop(th, None)
+                    _down.add(src)
+                    _last[0] = text
+                    if item:
+                        skipped.append((src, item))
+                show.warn(text)
+    wrapped.__wrapped__ = fn
     return wrapped
+
+
+def skipped_line():
+    """The end of the run's word on what a source didn't answer, or ""."""
+    names = list(dict.fromkeys(f"{item} ({src})" for src, item in skipped))
+    if not names:
+        return ""
+    shown = ", ".join(names[:8]) + (f" and {len(names) - 8} more" if len(names) > 8 else "")
+    return f"Not answered this run, asked again next run: {shown}"
+
+
+class _Lines:
+    """stdout, noting the copied stages' progress lines (" 12/160 Toro Y Moi")
+    so the status line can say what a wait is for."""
+    def __init__(self, out):
+        self._out, self._part = out, ""
+
+    def __getattr__(self, name):
+        return getattr(self._out, name)
+
+    def write(self, text):
+        parts = re.split(r"[\r\n]", self._part + text)
+        for line in parts[:-1][-3:]:
+            m = ITEM.match(line)
+            if m and not m.group(3).endswith(("done", "albums")):
+                _item[0], _item[1] = f"{m.group(3)} ({m.group(1)} of {m.group(2)})", time.time()
+        self._part = parts[-1][-400:]
+        return self._out.write(text)
+
+
+def _write_status(path, text):
+    """Track notes' line for the main window: what it waits on, else its
+    latest problem for half a minute."""
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text or (_last[0] if time.time() - max(_said.values(), default=0) < 30 else ""))
+    except OSError:
+        pass
 
 
 def _tick():
@@ -107,11 +282,7 @@ def _tick():
         time.sleep(0.25)
         text = waiting()
         if path:
-            try:
-                with open(path, "w", encoding="utf-8") as f:
-                    f.write(text or (_last[0] if time.time() - max(_said.values(), default=0) < 30 else ""))
-            except OSError:
-                pass
+            _write_status(path, text)
         elif show.LIVE and not show.active[0] and time.time() - show.drawn[0] > 2:
             with show._line:
                 if text:
@@ -149,20 +320,43 @@ def status_file(path, log=None):
     return note
 
 
+_count = {"todo": 0, "n": {}}
+
+
 def guard(fn, name):
-    """A lookup in one of ids.py's two threads: an error is reported and the
-    album counted as not found, so the other thread never waits for it."""
+    """A lookup in one of ids.py's two threads: named for the status line
+    ("Identifying Points (2 of 3)"); an error is reported and the album
+    counted as not found, so the other thread never waits for it."""
     def wrapped(self, album, *args, **kw):
-        doing[0] = f"Identifying {album.get('album') or album.get('key')}"
+        me = threading.get_ident()
+        n = _count["n"][name] = _count["n"].get(name, 0) + 1
+        total = _count["todo"]
+        _doing[me] = f"Identifying {album.get('album') or album.get('key')}" + \
+            (f" ({n} of {total})" if total >= n else "")
         try:
             return fn(self, album, *args, **kw)
         except Exception as e:                      # noqa: BLE001
             show.warn(f"{name} lookup failed for {album.get('key')}: {e}")
             return None, [{"rung": "error", "title": album.get("album"), "why": str(e)}]
         finally:
-            doing[0] = ""
+            _doing.pop(me, None)
     wrapped.__wrapped__ = fn
     return wrapped
+
+
+def counted(identify_all, needs_lookup):
+    """ids.identify_all, counting the albums it will look up, for "(2 of 3)"."""
+    def wrapped(*args, **kw):
+        _count["todo"], _count["n"] = 0, {}
+        return identify_all(*args, **kw)
+
+    def needs(*args, **kw):
+        yes = needs_lookup(*args, **kw)
+        if yes:
+            _count["todo"] += 1
+        return yes
+    wrapped.__wrapped__, needs.__wrapped__ = identify_all, needs_lookup
+    return wrapped, needs
 
 
 def requests_line(*others):
@@ -188,6 +382,44 @@ def _save_counts():
             pass
 
 
+def _wrap(request):
+    def wrapped(self, method, url, *args, **kw):
+        src, key = source(url), object()
+        ask = (method, url, repr(kw.get("params")), repr(kw.get("data")))
+        with _lock:
+            _open[key] = (src, time.time(), threading.get_ident(), ask)
+            asked[src] += 1
+        try:
+            r = request(self, method, url, *args, **kw)
+        except requests.Timeout:
+            _failed(src, f"didn't answer in {kw.get('timeout') or '?'} s", ask)
+            _warn(src, "slow", f"{src} is slow: no answer after {kw.get('timeout') or '?'} s")
+            raise
+        except requests.ConnectionError:
+            _failed(src, "can't be reached", ask)
+            _warn(src, "down", f"Can't reach {src} at the moment")
+            raise
+        finally:
+            with _lock:
+                _open.pop(key, None)
+        if r.status_code in (429, 500, 502, 503, 504):
+            _failed(src, f"is busy ({r.status_code})" if r.status_code != 429
+                    else "asks for a pause (429)", ask)
+            with _lock:
+                _busy[src] = n = _busy.get(src, 0) + 1
+            if n >= 2:
+                wait = r.headers.get("Retry-After")
+                _warn(src, "busy", f"{src} is busy ({r.status_code}): waiting for it"
+                      + (f", {wait} s at a time" if wait and wait.isdigit() and int(wait) > 1 else ""))
+        else:
+            _answered(src, ask)
+            with _lock:
+                _busy[src] = 0
+        return r
+    wrapped.__wrapped__ = request
+    return wrapped
+
+
 _started = []
 
 
@@ -195,9 +427,28 @@ def start():
     if _started:
         return
     _started.append(True)
+    import importlib
     requests.Session.request = _wrap(requests.Session.request)
     import ids
     ids.MusicBrainz.identify = guard(ids.MusicBrainz.identify, "MusicBrainz")
     ids.Discogs.identify = guard(ids.Discogs.identify, "Discogs")
+    ids.identify_all, ids.needs_lookup = counted(ids.identify_all, ids.needs_lookup)
+    for name in CLOCKED:
+        try:
+            mod = importlib.import_module(name)
+        except Exception:                           # noqa: BLE001 (a script this run doesn't use)
+            continue
+        if getattr(mod, "time", None) is time:
+            mod.time = _Clock(time)
+    for name, attr, limit in RETRIES:
+        try:
+            mod = importlib.import_module(name)
+        except Exception:                           # noqa: BLE001
+            continue
+        owner, _, fn = attr.rpartition(".")
+        holder = getattr(mod, owner) if owner else mod
+        setattr(holder, fn, retried(getattr(holder, fn), limit))
+    if not isinstance(sys.stdout, _Lines):
+        sys.stdout = _Lines(sys.stdout)
     threading.Thread(target=_tick, daemon=True).start()
     atexit.register(_save_counts)

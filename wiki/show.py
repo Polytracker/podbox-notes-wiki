@@ -64,6 +64,7 @@ def clock(seconds):
 _line = threading.Lock()
 active = [0]            # a spinner is drawing: the status line keeps out
 drawn = [0.0]           # when a bar last drew: the status line waits a moment after
+stage_start = [0.0]     # when the current stage began (watch.py ignores older progress lines)
 waiting = lambda: ""    # what the run waits on (watch.py), shown beside a spinner
 
 
@@ -115,6 +116,7 @@ class Stage:
     """A heading now, and its time when it's done."""
     def __init__(self, title):
         self.title, self.start = title, time.time()
+        stage_start[0] = self.start
         _say()
         _say(bold(cyan(f"{ARROW} {title}")))
 

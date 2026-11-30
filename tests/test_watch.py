@@ -17,6 +17,35 @@ class Reply:
     def __init__(self, code, after=None):
         self.status_code, self.headers = code, {"Retry-After": after} if after else {}
 
+    def json(self):
+        return {"ok": True}
+
+
+class FakeTime:
+    """A clock the waits move on, so a 32 s pause takes no time; every
+    status line seen while waiting is kept."""
+    def __init__(self):
+        self.now, self.seen = 1000.0, []
+
+    def time(self):
+        return self.now
+
+    def sleep(self, secs):
+        text = watch.waiting()
+        if text and (not self.seen or self.seen[-1] != text):
+            self.seen.append(text)
+        self.now += secs
+
+
+class FakeSession:
+    """ids.Site's session, its replies given in turn, through the watched request."""
+    def __init__(self, codes):
+        self.codes, self.headers = list(codes), {}
+        self.request = watch._wrap(lambda me, method, url, **kw: Reply(self.codes.pop(0)))
+
+    def get(self, url, params=None, timeout=None):
+        return self.request(self, "GET", url, params=params, timeout=timeout)
+
 
 class Watch(unittest.TestCase):
     def setUp(self):
@@ -57,9 +86,9 @@ class Watch(unittest.TestCase):
 
     def test_waiting_shows_only_slow_requests(self):
         key = object()
-        watch._open[key] = ("Last.fm", time.time())
+        watch._open[key] = ("Last.fm", time.time(), 0, None)
         self.assertEqual(watch.waiting(), "")
-        watch._open[key] = ("Last.fm", time.time() - 42)
+        watch._open[key] = ("Last.fm", time.time() - 42, 0, None)
         watch.doing[0] = "Identifying Points"
         try:
             self.assertEqual(watch.waiting(), "Identifying Points · waiting on Last.fm 0:42")
@@ -96,6 +125,90 @@ class Watch(unittest.TestCase):
             self.assertEqual(watch.requests_line(str(other)), "Last.fm 5 · MusicBrainz 2 · Wikipedia 2")
         watch.asked.clear()
         self.assertEqual(watch.requests_line(), "")
+
+
+class Retries(unittest.TestCase):
+    """The handover of 30 Nov: what's happening, why, how long, which try,
+    what next, and never still for more than a second."""
+    def setUp(self):
+        import ids
+        import threading
+        self.ids, self.me = ids, threading.get_ident()
+        self.out, show.OUT = show.OUT, io.StringIO()
+        self.clock, self.real = FakeTime(), watch.time
+        watch.time = self.clock
+        self.ids_time, ids.time = ids.time, watch._Clock(self.clock)
+        watch._doing[self.me] = "Identifying Points (2 of 3)"
+        watch.skipped.clear()
+        watch._down.clear()
+
+    def tearDown(self):
+        show.OUT, watch.time, self.ids.time = self.out, self.real, self.ids_time
+        watch._doing.pop(self.me, None)
+
+    def site(self, codes):
+        site = self.ids.Site(1.1)
+        site.session = FakeSession(codes)
+        return site
+
+    def test_busy_twice_then_answered(self):
+        self.assertEqual(self.site([503, 503, 200]).get("https://musicbrainz.org/ws/2/release"), {"ok": True})
+        seen = self.clock.seen
+        self.assertEqual(seen[0], "Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 2 of 6 in 2 s")
+        self.assertIn("Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 3 of 6 in 4 s", seen)
+        self.assertIn("Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 3 of 6 in 1 s", seen)
+        self.assertEqual(len([t for t in seen if "in 4 s" in t or "in 3 s" in t or "in 2 s" in t]), 4)
+        self.assertEqual(watch.waiting(), "")
+        self.assertNotIn("didn't answer", show.OUT.getvalue())
+
+    def test_busy_every_time(self):
+        self.assertIsNone(self.site([503] * 6).get("https://musicbrainz.org/ws/2/release"))
+        said = show.OUT.getvalue()
+        self.assertEqual(said.count("didn't answer"), 1)
+        self.assertIn("MusicBrainz didn't answer Points after 6 tries (about 1 min) · "
+                      "skipped for now, asked again next run", said)
+        self.assertIn("try 6 of 6 in 32 s", self.clock.seen[-32])
+        self.assertIn("try 6 of 6 in 1 s", self.clock.seen[-1])       # and no wait after the last
+        self.assertEqual(watch.skipped, [("MusicBrainz", "Points")])
+        self.assertIn("Points (MusicBrainz)", watch.skipped_line())
+        # and when it answers again
+        self.site([200]).get("https://musicbrainz.org/ws/2/artist")
+        self.assertIn("MusicBrainz answering again", show.OUT.getvalue())
+
+    def test_no_answer_counts_down_too(self):
+        site = self.site([])
+
+        def dead(me, method, url, **kw):
+            raise requests.Timeout()
+        site.session.request = watch._wrap(dead)
+        self.assertIsNone(site.get("https://musicbrainz.org/ws/2/release"))
+        self.assertEqual(self.clock.seen[0],
+                         "Identifying Points (2 of 3) · MusicBrainz didn't answer in 30 s · try 2 of 6 in 3 s")
+
+    def test_pacing_shows_nothing(self):
+        watch.pause(1.1, self.clock.sleep)
+        watch.pause(0.25, self.clock.sleep)
+        self.site([200, 200]).get("https://musicbrainz.org/ws/2/release")
+        self.assertEqual(self.clock.seen, [])
+
+    def test_track_notes_status_file_carries_the_count(self):
+        with tempfile.TemporaryDirectory() as t:
+            path = str(Path(t) / "status")
+            watch._pauses[self.me] = ("Last.fm is busy (503) · try 2 of 4 in ", self.clock.now + 7)
+            try:
+                watch._write_status(path, watch.waiting())
+            finally:
+                watch._pauses.pop(self.me, None)
+            self.assertEqual(Path(path).read_text(encoding="utf-8"), "Last.fm is busy (503) · try 2 of 4 in 7 s")
+
+    def test_the_item_from_a_copied_stage(self):
+        watch._doing.pop(self.me, None)
+        out = watch._Lines(io.StringIO())
+        show.stage_start[0] = 0
+        out.write("\r 12/160 Toro Y Moi\n")
+        self.assertEqual(watch._what(), "Toro Y Moi (12 of 160)")
+        out.write("\r  2/3 albums done")
+        self.assertEqual(watch._what(), "Toro Y Moi (12 of 160)")
 
 
 if __name__ == "__main__":
