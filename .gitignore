@@ -3,6 +3,8 @@ __pycache__/
 .pytest_cache/
 # reports the copied scripts write beside themselves
 liner/*.txt
+# which artists show an album cover, kept by artist_fallback.py
+liner/album-cover-fallbacks.json
 Tracks by title.txt
 Track notes log.txt
 Pages changed.txt

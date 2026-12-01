@@ -10,10 +10,11 @@
 # PodBox is on that drive.
 ipod drive =
 
-# Where iPod Liner Notes is (the folder with "iPod Liner Notes.bat"), for
-# Update iPod.bat's photos, database and art cache. Leave it empty and it's
-# looked for beside this folder, or asked for once; "none" leaves it out.
-ipod liner notes folder =
+# yes or no: at the end of Update iPod, check the iPod's disk, read only, for
+# damage Windows doesn't always warn about (such as files sharing space). On
+# a full iPod it can take 10 minutes or more. Any question it asks is
+# answered for you.
+check disk = no
 
 # The music folder on the iPod. Leave empty for the Music folder on the drive.
 music folder =

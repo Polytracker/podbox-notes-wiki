@@ -1,4 +1,5 @@
-"""Update iPod.bat's first step: which drive, and where iPod Liner Notes is."""
+"""Update iPod.bat's first step: which drive, and what it brings across
+from the separate iPod Liner Notes tool."""
 import os
 import sys
 import tempfile
@@ -45,53 +46,54 @@ class Drive(unittest.TestCase):
             self.assertEqual(ipod.find(""), "G:")
 
 
-class LinerFolder(unittest.TestCase):
+class BringAcross(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         self.settings = self.root / "Notes Wiki settings.txt"
-        self.settings.write_text("# a comment\nipod drive =\n\nipod liner notes folder =\n", encoding="utf-8")
+        self.settings.write_text("# a comment\nipod drive =\n", encoding="utf-8")
+        self.old = self.root / "iPod Liner Notes"
+        self.old.mkdir()
+        (self.old / up.OLD_BAT).write_text("@echo off\n")
+        (self.old / up.STANDINS).write_text('{"Air": "abc"}', encoding="utf-8")
+        (self.old / "iPod Liner Notes settings.txt").write_text(
+            "ipod drive = G:\ncheck disk before writing = yes\n", encoding="utf-8")
+        self.here = self.root / "notes wiki"
+        (self.here / "liner").mkdir(parents=True)
+        self.patch = mock.patch.object(up, "HERE", self.here)
+        self.patch.start()
 
     def tearDown(self):
+        self.patch.stop()
         self.tmp.cleanup()
 
-    def liner(self, name="iPod Liner Notes"):
-        folder = self.root / name
-        folder.mkdir()
-        (folder / up.LINER_BAT).write_text("@echo off\n")
-        return folder
-
-    def test_found_beside_this_folder(self):
-        folder = self.liner()
-        with mock.patch.object(up, "liner_candidates", lambda: iter([folder])):
-            self.assertEqual(up.find_liner("", self.settings), str(folder))
-
-    def test_asked_for_once_and_saved(self):
-        folder = self.liner("C:\\odd place" if os.name == "nt" else "odd place")
-        with mock.patch.object(up, "liner_candidates", lambda: iter([])), \
-                mock.patch.object(up, "ask", side_effect=["/nowhere", str(folder)]):
-            self.assertEqual(up.find_liner("", self.settings), str(folder))
+    def test_record_and_disk_check_come_across_once(self):
+        conf = {"ipod drive": ""}
+        with mock.patch.object(up, "old_tool", lambda s: self.old):
+            up.bring_across(conf, self.settings)
+            up.bring_across(conf, self.settings)
+        self.assertEqual((self.here / "liner" / up.STANDINS).read_text(encoding="utf-8"), '{"Air": "abc"}')
         text = self.settings.read_text(encoding="utf-8")
-        self.assertIn(f"ipod liner notes folder = {folder}\n", text)
-        self.assertEqual(text.count("ipod liner notes folder"), 1)
+        self.assertEqual(text.count("check disk = yes"), 1)
+        self.assertEqual(conf["check disk"], "yes")
+        self.assertTrue((self.old / up.STANDINS).exists())
 
-    def test_none_is_remembered_and_enter_is_not(self):
-        with mock.patch.object(up, "liner_candidates", lambda: iter([])), \
-                mock.patch.object(up, "ask", return_value=""):
-            self.assertEqual(up.find_liner("", self.settings), "")
-        self.assertIn("ipod liner notes folder =\n", self.settings.read_text(encoding="utf-8"))
-        with mock.patch.object(up, "liner_candidates", lambda: iter([])), \
-                mock.patch.object(up, "ask", return_value="none"):
-            self.assertEqual(up.find_liner("", self.settings), "")
-        self.assertIn("ipod liner notes folder = none\n", self.settings.read_text(encoding="utf-8"))
-        self.assertEqual(up.find_liner("none", self.settings), "")
+    def test_a_record_already_here_is_kept(self):
+        (self.here / "liner" / up.STANDINS).write_text("{}", encoding="utf-8")
+        with mock.patch.object(up, "old_tool", lambda s: self.old):
+            up.bring_across({"check disk": "no"}, self.settings)
+        self.assertEqual((self.here / "liner" / up.STANDINS).read_text(encoding="utf-8"), "{}")
+        self.assertNotIn("check disk", self.settings.read_text(encoding="utf-8"))
 
-    def test_a_missing_setting_line_is_added(self):
-        self.settings.write_text("ipod drive =\n", encoding="utf-8")
-        up.save_setting(self.settings, "D:\\Tools\\Liner")
-        self.assertTrue(self.settings.read_text(encoding="utf-8").endswith(
-            "\n\nipod liner notes folder = D:\\Tools\\Liner\n"))
+    def test_found_by_the_old_setting_or_beside(self):
+        self.assertEqual(up.old_tool(str(self.old)), self.old)
+        with mock.patch.object(up, "HERE", self.root / "elsewhere" / "deep" / "x"):
+            self.assertIsNone(up.old_tool(""))
+            self.assertIsNone(up.old_tool("none"))
 
+    def test_music_folder(self):
+        self.assertEqual(up.music_folder({}, "G:"), "G:\\Music")
+        self.assertEqual(up.music_folder({"music folder": "E:\\Songs\\"}, "G:"), "E:\\Songs")
 
 if __name__ == "__main__":
     unittest.main()

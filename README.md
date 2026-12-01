@@ -5,10 +5,11 @@ Biographies** viewer: a page for every artist and album in your library,
 its credits, its tracks' notes and the key people who made it, linked to
 one another. Without it the viewer shows only the pages you write by hand.
 
-It is a separate project from
-[ipod-liner-notes-old](https://github.com/Polytracker/ipod-liner-notes-old), which
-writes the files for Polytracker's own Liner Notes build. The lookups are
-copied from there (`liner/`); that project is never changed by this one.
+It also finds a photo for every artist and updates the iPod's database and
+art cache, so one download does everything. Its lookups and the photo
+scripts are copied from
+[ipod-liner-notes-old](https://github.com/Polytracker/ipod-liner-notes-old)
+(`liner/`), which you don't need.
 
 The viewer side is on the `notes-wiki` branch of
 [Polytracker/podbox](https://github.com/Polytracker/podbox/tree/notes-wiki):
@@ -23,14 +24,8 @@ Once, on any Windows PC:
    On the installer's first screen, tick **Add python.exe to PATH**.
 2. **This program.** On this page, **Code > Download ZIP**, then extract it
    somewhere to keep, such as `Documents\iPod Liner Notes Wiki`.
-3. **[iPod Liner Notes, the older tool](https://github.com/Polytracker/ipod-liner-notes-old)**
-   (optional, recommended): it adds the artist photos and updates the iPod's
-   database and art cache after the wiki is written. Download it the same
-   way and extract it **beside** this folder (both in `Documents`, say):
-   any folder next to this one with `iPod Liner Notes.bat` in it is found by
-   itself. Put it anywhere else and you're asked where, once.
-4. **Keys** (optional): each adds a source. See **Settings** below.
-5. **The iPod** needs the PodBox build from the `notes-wiki` branch, switched
+3. **Keys** (optional): each adds a source. See **Settings** below.
+4. **The iPod** needs the PodBox build from the `notes-wiki` branch, switched
    on at least once since it was installed.
 
 The Python packages it needs are offered on the first run, or install them
@@ -45,13 +40,33 @@ between two.
 Plug the iPod in and double-click **`Update iPod.bat`** in this folder (for a
 desktop shortcut: right-click it, **Send to > Desktop**). In one window it:
 
-1. finds the iPod and iPod Liner Notes, offering to install any Python
-   package that's missing;
+1. finds the iPod, offering to install any Python package that's missing;
 2. writes the notes wiki onto the iPod (`notes_wiki.py`);
-3. runs iPod Liner Notes: artist photos (and first a read-only check of the
-   iPod's disk, if you've switched that on in its settings), then the iPod's database and art cache, skipped when nothing on
-   the iPod has changed since they last ran;
-4. ends with a line for each part, and waits for a key.
+3. finds a photo for each artist that hasn't one, and uses an album cover
+   for any artist with no photo anywhere (a cover is replaced as soon as a
+   photo turns up);
+4. updates the iPod's database and art cache with PodBox's own tools,
+   skipped when nothing on the iPod has changed since they last ran;
+5. with `check disk = yes` in the settings, checks the iPod's disk, read
+   only, last of all (see below);
+6. ends with a line for each part, and waits for a key.
+
+Artists without a photo are listed in `liner\Artists using album cover.txt`
+and `liner\Artists without photos.txt`. To use your own picture for an
+artist, save a square JPEG as `folder.jpg` in the artist's folder on the
+iPod; it's never replaced.
+
+The disk check finds damage Windows doesn't always warn about, such as
+files sharing space. It's off by default: on a full iPod it can take 10
+minutes or more. Windows says "Access is denied" and that the volume is in
+use: that only means it can't lock the iPod, and it reads it anyway. If it
+finds errors, the summary says how to repair the disk; repair it before
+writing anything else to the iPod.
+
+If you used the separate iPod Liner Notes tool before, the first run
+brings across which artists show an album cover and its disk check
+setting, from a folder beside this one. Nothing in that folder is
+changed, and it isn't needed after that.
 
 Then eject the iPod in File Explorer before unplugging it.
 
@@ -92,9 +107,8 @@ is written to the iPod.
 
 ## Settings
 
-Settings -- the iPod's drive (empty: found by itself), where iPod Liner
-Notes is (empty: beside this folder, or asked for once; `none` to leave it
-out), the music folder, how often to look again,
+Settings -- the iPod's drive (empty: found by itself), the disk check
+(`check disk`: `no`, or `yes`), the music folder, how often to look again,
 how much of each article the album and Bio pages take (`album pages` and
 `bio pages`: `basic`, or `full` for the article's Background, Recording,
 Composition, artwork, whole reception and Legacy sections; Early life,
@@ -182,8 +196,9 @@ this program writes. See the PodBox notes guide.
 ## Saved data
 
 The lookups save what they find in `%APPDATA%\RockboxArtistArt`, the same
-folder ipod-liner-notes uses, so anything either has already looked up is
-not asked for again. This project's own lookups are in its `notes wiki`
+folder ipod-liner-notes-old used, so anything it already looked up is not
+asked for again. The Last.fm key in the settings finds photos too, and is
+saved there for them. This project's own lookups are in its `notes wiki`
 folder there. Each track's tags are kept there too (`tags.json`), so a run
 reads only the files that are new or changed since the last one.
 

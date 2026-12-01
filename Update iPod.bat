@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
 title Update iPod
-rem Updates the iPod in one go: the notes wiki (notes_wiki.py, in this folder),
-rem then iPod Liner Notes (artist photos, the iPod's database and art cache).
-rem It finds the iPod by itself; see README.md. Double-click it, or put a
-rem shortcut to it on the desktop.
+rem Updates the iPod in one go: the notes wiki (notes_wiki.py), artist photos,
+rem the iPod's database and art cache, and, when the settings file says so, a
+rem read-only disk check. It finds the iPod by itself; see README.md.
+rem Double-click it, or put a shortcut to it on the desktop.
 cd /d "%~dp0"
 set "PYTHONIOENCODING=utf-8"
 
@@ -26,10 +26,10 @@ if errorlevel 1 (
     exit /b 1
 )
 
-rem Shows the title, checks the Python packages, finds the iPod and iPod
-rem Liner Notes (asking once for anything it can't find)
+rem Shows the title, checks the Python packages and finds the iPod
 set "IPOD="
-set "LINER="
+set "MUSIC="
+set "CHECKDISK=no"
 python update_ipod.py "%TEMP%\update-ipod.txt"
 if errorlevel 1 (
     echo.
@@ -46,20 +46,95 @@ set "PODBOX_IPOD=%IPOD%"
 python notes_wiki.py
 if errorlevel 1 (set "WIKIRESULT=FAILED - see messages above") else (set "WIKIRESULT=done")
 
-set "LINERRESULT=left out - see ipod liner notes folder in Notes Wiki settings.txt"
-if not defined LINER goto :finish
 rem Marks this music as done, so the next PodBox install doesn't redo it
 if exist "%IPOD%\Artwork\" type nul > "%IPOD%\Artwork\.liner-notes-last-run"
-pushd "%LINER%"
-call "iPod Liner Notes.bat"
-if errorlevel 1 (set "LINERRESULT=FAILED - see messages above") else (set "LINERRESULT=done")
-popd
 
-:finish
+echo.
+echo %HEAD%▸ Artist photos%OFF%
+echo %DIM%  · Artists showing an album cover are searched for again, and keep the cover%OFF%
+echo %DIM%    if none is found. Press Ctrl+C at any time to stop.%OFF%
+python liner\art_fetch.py artist "%MUSIC%" --retry-not-found --quiet-skips
+if errorlevel 1 (set "PHOTORESULT=FAILED - see messages above") else (set "PHOTORESULT=done")
+
+echo.
+echo %HEAD%▸ Album covers where no photo was found%OFF%
+python liner\artist_fallback.py "%MUSIC%"
+if errorlevel 1 (set "COVERRESULT=FAILED - see messages above") else (set "COVERRESULT=done")
+
+rem The database and art cache are read from the music, the pictures and the
+rem PodBox build. When none of those has changed since both last succeeded,
+rem there's nothing for either to do, and checking takes a second or two
+rem instead of a minute and a half. A missing database is always rebuilt.
+echo.
+echo %HEAD%▸ Database and art cache%OFF%
+set "TOOLS=%IPOD%\.rockbox\tools"
+set "SAME="
+if exist "%IPOD%\.rockbox\library\database\database_idx.tcd" (
+    python liner\library_state.py check %IPOD%\ && set "SAME=1"
+)
+if defined SAME (
+    set "DBRESULT=skipped - nothing changed since the last update"
+    set "ARTRESULT=skipped - nothing changed since the last update"
+    echo %OK%  ✓%OFF% Already up to date: skipped
+    goto :library_done
+)
+echo %DIM%  · Updating the music database%OFF%
+"%TOOLS%\database_pb.exe" %IPOD%\
+if errorlevel 1 (set "DBRESULT=FAILED - see messages above") else (set "DBRESULT=done")
+echo %DIM%  · Updating the art cache%OFF%
+"%TOOLS%\artcache_pb.exe" %IPOD%\
+if errorlevel 1 (set "ARTRESULT=FAILED - see messages above") else (set "ARTRESULT=done")
+if "%DBRESULT%%ARTRESULT%"=="donedone" python liner\library_state.py save %IPOD%\
+:library_done
+
+rem The read-only disk check comes last: after chkdsk, Windows reads the iPod's
+rem folders afresh, which makes any step after it slower. chkdsk's own messages
+rem show while it works; a question it asks, even read only ("Convert lost
+rem chains to files?"), is answered N: read only, the answer changes nothing.
+set "DISKRESULT=skipped - check disk = no in Notes Wiki settings.txt"
+if /i not "%CHECKDISK%"=="yes" goto :disk_done
+echo.
+echo %HEAD%▸ Checking the iPod's disk, read only%OFF%
+echo %DIM%  · On a full iPod this can take 10 minutes or more; chkdsk's own messages show%OFF%
+echo %DIM%    below. It changes nothing, so Ctrl+C is safe.%OFF%
+echo %DIM%  · Windows will say "Access is denied" and that the volume is in use: that's%OFF%
+echo %DIM%    normal. The check only reads the iPod, which it can do while it's in use.%OFF%
+echo N| chkdsk %IPOD%
+if errorlevel 3 (
+    set "DISKRESULT=FAILED - errors found, see below"
+    goto :disk_done
+)
+set "DISKRESULT=done - no problems found"
+echo %OK%  ✓%OFF% Disk OK
+:disk_done
+
 echo.
 echo %HEAD%▸ Update iPod finished%OFF%
-call :result "Notes wiki                     " "%WIKIRESULT%"
-call :result "Photos, database and art cache " "%LINERRESULT%"
+call :result "Notes wiki        " "%WIKIRESULT%"
+call :result "Artist photos     " "%PHOTORESULT%"
+call :result "Album covers      " "%COVERRESULT%"
+call :result "Database update   " "%DBRESULT%"
+call :result "Art cache update  " "%ARTRESULT%"
+call :result "Disk check        " "%DISKRESULT%"
+echo %DIM%  · Artists without a photo are listed in "Artists using album cover.txt"%OFF%
+echo %DIM%    and "Artists without photos.txt", in %~dp0liner%OFF%
+if "%DBRESULT:~0,6%"=="FAILED" goto :library_failed
+if "%ARTRESULT:~0,6%"=="FAILED" goto :library_failed
+goto :library_note_done
+:library_failed
+echo %DIM%  · To update the database or art cache on the iPod instead: Settings ^> General%OFF%
+echo %DIM%    Settings ^> System ^> Library Maintenance%OFF%
+:library_note_done
+if "%DISKRESULT:~0,6%"=="FAILED" (
+    echo.
+    echo %BAD%  x The disk check found errors on the iPod, or couldn't run. Repair it%OFF%
+    echo %BAD%    before writing anything else to it:%OFF%
+    echo     close any programs and File Explorer windows using the iPod, open
+    echo     PowerShell as administrator and run:  echo N ^| chkdsk %IPOD% /f /x
+    echo.
+    pause
+    exit /b 1
+)
 echo %DIM%  · Eject the iPod in File Explorer before unplugging it.%OFF%
 echo.
 pause

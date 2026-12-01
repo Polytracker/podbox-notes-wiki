@@ -767,12 +767,21 @@ def lookup_theaudiodb_album(artist: str, album: str, session: requests.Session, 
 # ---------------------------------------------------------------------
 # Scanning and processing
 # ---------------------------------------------------------------------
+def has_audio(path: Path) -> bool:
+    """Whether a folder holds a music file anywhere inside it. Stops at the
+    first one, so an artist's folder costs a folder read or two, not a stat
+    of every file in it (minutes over USB on a full iPod)."""
+    for top, dirs, files in os.walk(path):
+        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+        if any(f.casefold().endswith(tuple(AUDIO_EXTS)) and not f.startswith(".") for f in files):
+            return True
+    return False
+
 def get_artist_folders(root: Path) -> list[Path]:
     out=[]
     for c in sorted((p for p in root.iterdir() if p.is_dir()), key=lambda p:p.name.casefold()):
         if c.name.casefold() in {"$recycle.bin", "system volume information"}: continue
-        try: next(iter_audio_files(c)); out.append(c)
-        except StopIteration: pass
+        if not c.name.startswith(".") and has_audio(c): out.append(c)
     return out
 
 def get_album_folders(root: Path) -> list[Path]:
@@ -1003,16 +1012,28 @@ def process_album_folder(folder: Path, args: argparse.Namespace, creds: Credenti
     return False,"not-found"
 
 def run_artist(root: Path, args: argparse.Namespace, creds: Credentials, session: requests.Session, limiter: RateLimiter) -> int:
+    started=time.time()
     cache_path=root/ARTIST_CACHE_FILENAME; cache=load_cache(cache_path,"artists"); folders=get_artist_folders(root)
-    print("\n=== Artist artwork ==="); print(f"Artist folders : {len(folders)}"); print(f"Cache file     : {cache_path}")
-    saved=0; by={}
+    # The record lives on the iPod: rewrite it only when a search changed it
+    before=json.dumps(cache, sort_keys=True)
+    if not args.quiet_skips:
+        print("\n=== Artist artwork ==="); print(f"Artist folders : {len(folders)}"); print(f"Cache file     : {cache_path}")
+    saved=0; by={}; have=0
     try:
         for i,folder in enumerate(folders,1):
+            output=folder/args.output_name
+            if args.quiet_skips and output.exists() and not args.overwrite and not is_standin(output):
+                have+=1; continue
             print(f"\n--- Artist {i}/{len(folders)} ---")
             ok,src=process_artist_folder(folder,args,creds,session,limiter,cache)
             if ok: saved+=1; by[src]=by.get(src,0)+1
-    finally: save_cache(cache_path,cache)
-    print("\nArtist summary\n--------------"); print(f"Artist folders scanned : {len(folders)}"); print(f"Artist artwork saved   : {saved}")
+    finally:
+        if json.dumps(cache, sort_keys=True) != before: save_cache(cache_path,cache)
+    if args.quiet_skips:
+        took=int(time.time()-started)
+        print(f"{len(folders)} artists: {have} already had a photo, {saved} found this run ({took//60}:{took%60:02d})")
+    else:
+        print("\nArtist summary\n--------------"); print(f"Artist folders scanned : {len(folders)}"); print(f"Artist artwork saved   : {saved}")
     for src,count in sorted(by.items()): print(f"  {src:<18}: {count}")
     return 0
 
@@ -1136,6 +1157,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--overwrite", action="store_true", help="Replace existing artwork")
     p.add_argument("--dry-run", action="store_true", help="Show what would happen without writing images")
     p.add_argument("--retry-not-found", action="store_true", help="Retry cached not-found items")
+    p.add_argument("--quiet-skips", action="store_true", help="Count artists that already have artwork instead of listing them")
     p.add_argument("--ignore-cache", action="store_true", help="Ignore cached decisions")
     p.add_argument("--no-theaudiodb", action="store_true", help="Disable TheAudioDB fallback")
     p.add_argument("--no-deezer", action="store_true", help="Disable Deezer artist pictures")
@@ -1166,9 +1188,10 @@ def main(argv: Optional[list[str]]=None) -> int:
         print("ERROR: music_root is required unless using --install-credentials or --show-credentials-status", file=sys.stderr); return 2
     root=Path(args.music_root).expanduser().resolve()
     if not root.exists() or not root.is_dir(): print(f"ERROR: music_root is not a folder: {root}", file=sys.stderr); return 2
-    print(f"Script version  : {SCRIPT_VERSION}"); print("JPEG output     : baseline/non-progressive"); print(f"Mode            : {args.mode}")
-    print(f"Music root      : {root}"); print(f"Output name     : {args.output_name}"); print(f"Output size     : {args.max_size}x{args.max_size}")
-    print(f"Min source size : {args.min_source_size}x{args.min_source_size}"); print(f"Dry run         : {args.dry_run}")
+    if not args.quiet_skips:
+        print(f"Script version  : {SCRIPT_VERSION}"); print("JPEG output     : baseline/non-progressive"); print(f"Mode            : {args.mode}")
+        print(f"Music root      : {root}"); print(f"Output name     : {args.output_name}"); print(f"Output size     : {args.max_size}x{args.max_size}")
+        print(f"Min source size : {args.min_source_size}x{args.min_source_size}"); print(f"Dry run         : {args.dry_run}")
     session=requests.Session(); limiter=RateLimiter(args); rc=0
     if args.mode == "both":
         rc = run_both_single_pass(root,args,creds,session,limiter)
