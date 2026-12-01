@@ -24,7 +24,7 @@ Once, on any Windows PC:
    On the installer's first screen, tick **Add python.exe to PATH**.
 2. **This program.** On this page, **Code > Download ZIP**, then extract it
    somewhere to keep, such as `Documents\iPod Liner Notes Wiki`.
-3. **Keys** (optional): each adds a source. See **Settings** below.
+3. **Keys** (optional): each adds a source. See [Keys](#keys) below.
 4. **The iPod** needs the PodBox build from the `notes-wiki` branch, switched
    on at least once since it was installed.
 
@@ -48,25 +48,8 @@ desktop shortcut: right-click it, **Send to > Desktop**). In one window it:
 4. updates the iPod's database and art cache with PodBox's own tools,
    skipped when nothing on the iPod has changed since they last ran;
 5. with `check disk = yes` in the settings, checks the iPod's disk, read
-   only, last of all (see below);
+   only, last of all;
 6. ends with a line for each part, and waits for a key.
-
-Artists without a photo are listed in `liner\Artists using album cover.txt`
-and `liner\Artists without photos.txt`. To use your own picture for an
-artist, save a square JPEG as `folder.jpg` in the artist's folder on the
-iPod; it's never replaced.
-
-The disk check finds damage Windows doesn't always warn about, such as
-files sharing space. It's off by default: on a full iPod it can take 10
-minutes or more. Windows says "Access is denied" and that the volume is in
-use: that only means it can't lock the iPod, and it reads it anyway. If it
-finds errors, the summary says how to repair the disk; repair it before
-writing anything else to the iPod.
-
-If you used the separate iPod Liner Notes tool before, the first run
-brings across which artists show an album cover and its disk check
-setting, from a folder beside this one. Nothing in that folder is
-changed, and it isn't needed after that.
 
 Then eject the iPod in File Explorer before unplugging it.
 
@@ -74,8 +57,88 @@ Then eject the iPod in File Explorer before unplugging it.
 library: every album, artist and person is looked up, and it says so when it
 starts. Stop it whenever you like (close the window or press Ctrl+C) and run
 it again: it carries on where it left off. After that, a run with nothing new
-takes well under a minute (longer with the disk check on); new music takes a few
-seconds an album.
+takes well under a minute (longer with the disk check on); new music takes a
+few seconds an album.
+
+### Artist photos
+
+Photos come from Last.fm (with your key), Deezer and TheAudioDB, and are saved as
+`folder.jpg` in each artist's folder on the iPod. Artists still without one
+are listed in `liner\Artists using album cover.txt` and
+`liner\Artists without photos.txt` in this folder. To use your own picture,
+save a square JPEG as `folder.jpg` in the artist's folder on the iPod; it's
+never replaced.
+
+### The disk check
+
+Off by default; switch it on with `check disk = yes` in the settings. It
+finds damage Windows doesn't always warn about, such as files sharing
+space, and can take 10 minutes or more on a full iPod. Windows says "Access
+is denied" and that the volume is in use: that only means it can't lock the
+iPod, and it reads it anyway. If it finds errors, the summary says how to
+repair the disk. Repair it before writing anything else to the iPod.
+
+### If you used iPod Liner Notes before
+
+The first run brings across, from the old iPod Liner Notes folder beside
+this one, which artists show an album cover and its disk check setting.
+Nothing in that folder is changed, and you don't need it after that.
+
+## Settings
+
+The settings are in their own file, **`Notes Wiki settings.txt`**, in this
+folder. Open it in Notepad, change the value after the `=` and save; the next
+run uses it. Lines starting with `#` are notes and are ignored. Each has a
+working default, so change only what you want different.
+
+### General
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `ipod drive` | empty | The iPod's drive letter, such as `G:`. Empty finds the drive with PodBox on it. Set it only if PodBox is on two drives |
+| `music folder` | empty | The music folder on the iPod. Empty uses `Music` on the iPod's drive |
+| `check disk` | `no` | `yes` checks the iPod's disk, read only, at the end of Update iPod (see [The disk check](#the-disk-check)). Can take 10 minutes or more on a full iPod |
+| `banners` | `yes` | `no` leaves out the pictures at the top of the pages and writes the text only |
+
+### What the pages show
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `album pages` | `basic` | How much of each album's Wikipedia article its page has. `basic`: the introduction, the first paragraph of the critical reception and the review scores. `full` adds Background, Recording, Composition, Title and artwork, the whole Critical reception and Legacy, each under its own heading |
+| `bio pages` | `basic` | The same for artists' Bio pages. `full` adds Early life, Musical style and Legacy |
+| `artists own albums included in other appearances and mentioned in` | `no` | `yes` lists the artist's own albums, and their band's, in a person's Other Appearances and in a Bio's Mentioned In. `no` lists only other artists' albums |
+| `recorded at` | `no` | `yes` adds where each album was recorded to its Credits page ("Recorded at Electric Lady Studios, New York, 1970"), from MusicBrainz. Adds about a second per album, once |
+| `cover originals` | `no` | `yes` says who first recorded a song a track covers, and when ("A cover of Bob Dylan's "Maggie's Farm" (1965)."). Adds about a second per cover song, once. With `no`, a cover still says who wrote the song |
+
+### How often to look again
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `recheck missing days` | `30` | Days before artists, albums and people nothing was found for are looked up again. `0` never |
+| `bio recheck days` | `365` | Days before an artist's bio is checked again. `0` never. Artists who have died and bands that have split are never rechecked, and a bio is replaced only if it has really changed |
+| `notes recheck days` | `365` | Days before an album's notes are checked again. `0` never |
+
+### Keys
+
+Each key adds a source; all are free and all are optional. Without any, the
+program uses Wikipedia, MusicBrainz and your files' own tags.
+
+| Setting | What it adds | Where to get one |
+| --- | --- | --- |
+| `lastfm key` | Bios, album and track notes, and artist photos, where Wikipedia has none | [last.fm/api](https://www.last.fm/api/account/create) |
+| `discogs token` | Credits, bios and people's photos from Discogs | Discogs: **Settings > Developers > Generate new token** |
+| `deepl key` | Translates bios and notes for artists who don't work in English. Only text that isn't English is sent; 500,000 characters a month free | [deepl.com/pro-api](https://www.deepl.com/pro-api) |
+
+Put your keys in a second file beside the settings, **`Notes Wiki
+keys.txt`**, written the same way (`discogs token = ...`, one a line). It's
+never uploaded and an update never replaces it, and a key there wins over
+one in the settings file.
+
+### Updating this program
+
+Download the ZIP again and extract it over the old folder. That replaces
+`Notes Wiki settings.txt`, so note any setting you changed first and set it
+again. Your keys file and everything already looked up are kept.
 
 ## Running the notes wiki on its own
 
@@ -104,32 +167,6 @@ is written to the iPod.
 | `--out FOLDER` | Writes `Notes` into that folder instead of onto the iPod |
 | `--no-banners` | Text only, no pictures |
 | `--music FOLDER` | The music folder, if not the one in the settings file |
-
-## Settings
-
-Settings -- the iPod's drive (empty: found by itself), the disk check
-(`check disk`: `no`, or `yes`), the music folder, how often to look again,
-how much of each article the album and Bio pages take (`album pages` and
-`bio pages`: `basic`, or `full` for the article's Background, Recording,
-Composition, artwork, whole reception and Legacy sections; Early life,
-Musical style and Legacy for a Bio), whether a person's Other Appearances
-and a Bio's Mentioned In list the artist's own albums (`artists own albums
-included in other appearances and mentioned in`: `no`, or `yes`), where
-each album was recorded and who first recorded the songs it covers
-(`recorded at` and `cover originals`: `no`, or `yes` for about a second
-more per album and per cover song, once), and the
-Last.fm, Discogs
-and DeepL keys -- are in `Notes Wiki settings.txt`.
-Each key adds a source; without them the program still runs, with
-Wikipedia, MusicBrainz and your files' own tags. Put keys in a file of
-their own beside it, `Notes Wiki keys.txt`, one a line as in the settings
-file (`discogs token = ...`): git never uploads it and an update never
-overwrites it.
-
-**Updating this program:** download the ZIP again and extract it over the
-old folder. That replaces `Notes Wiki settings.txt`, so note any setting
-you changed first and set it again; the keys file and everything saved
-(below) are kept.
 
 ## What it writes
 
