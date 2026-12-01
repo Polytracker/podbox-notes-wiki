@@ -2,8 +2,8 @@
 
 - Every library artist has a page, People/<album artist>, named exactly as
   the album artist tag is, since the viewer finds it by that name.
-- Key people are chosen per album by fixed rules (KEY_RULES), the rules
-  tools/wiki_count.py counted. Never the album's own artist, nor a company.
+- Key people are chosen per album by fixed rules (KEY_RULES). Never the
+  album's own artist, nor a company.
 - A key person gets a page when they're key on two or more library albums,
   or when a bio is found for them (`has_bio`, from lookups.py).
 - A name two people with pages share takes a qualifier on the one who

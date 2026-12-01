@@ -93,6 +93,9 @@ rem show while it works; a question it asks, even read only ("Convert lost
 rem chains to files?"), is answered N: read only, the answer changes nothing.
 set "DISKRESULT=skipped - check disk = no in Notes Wiki settings.txt"
 if /i not "%CHECKDISK%"=="yes" goto :disk_done
+rem The PodBox install script checks the disk just before running this
+set "DISKRESULT=skipped - checked before the PodBox install"
+if defined PODBOX_DISK_CHECKED goto :disk_done
 echo.
 echo %HEAD%▸ Checking the iPod's disk, read only%OFF%
 echo %DIM%  · On a full iPod this can take 10 minutes or more; chkdsk's own messages show%OFF%

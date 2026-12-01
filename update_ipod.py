@@ -5,15 +5,11 @@ update_ipod.py -- the first step of Update iPod.bat: what the update needs.
 
 Checks the Python packages (offering to install any that are missing),
 finds the iPod (the drive with PodBox on it, or the settings file's
-`ipod drive`), and brings across, once, what the separate iPod Liner Notes
-tool kept: which artists show an album cover, and its disk check setting.
-Writes IPOD=..., MUSIC=... and CHECKDISK=... to OUTFILE for the .bat to
+`ipod drive`). Writes IPOD=..., MUSIC=... and CHECKDISK=... to OUTFILE for the .bat to
 read. Exits 1, with a message, when the update can't go ahead.
 """
 import importlib.util
 import os
-import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -23,10 +19,7 @@ sys.path.insert(0, str(HERE))
 
 PACKAGES = {"requests": "requests", "PIL": "pillow", "mutagen": "mutagen",
             "numpy": "numpy", "cv2": "opencv-python-headless"}
-OLD_SETTING = "ipod liner notes folder"   # where the separate tool was, in older settings files
-OLD_BAT = "iPod Liner Notes.bat"
 CHECK = "check disk"
-STANDINS = "album-cover-fallbacks.json"   # artists showing an album cover, kept by artist_fallback.py
 DOT = "  \u00b7  "
 show = None            # wiki.show, once the packages it needs are known to be there
 
@@ -72,58 +65,6 @@ def find_ipod(setting):
     return None
 
 
-def old_tool(setting):
-    """The separate iPod Liner Notes folder, if there is one: the older
-    settings file's `ipod liner notes folder`, else one beside this folder."""
-    if setting and setting.lower() != "none" and (Path(setting) / OLD_BAT).exists():
-        return Path(setting)
-    names = ("iPod Liner Notes", "ipod-liner-notes-old", "ipod-liner-notes-old-main", "ipod-liner-notes")
-    for base in (HERE.parent, HERE.parent.parent):
-        for name in names:
-            if (base / name / OLD_BAT).exists():
-                return base / name
-    return None
-
-
-def add_setting(path, key, value, note):
-    """Adds `key = value` to the settings file, with its note, if the key isn't there."""
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError:
-        text = ""
-    if re.search(rf"(?m)^[ \t]*{re.escape(key)}[ \t]*=", text):
-        return
-    path.write_text(text.rstrip("\n") + f"\n\n{note}\n{key} = {value}\n", encoding="utf-8")
-
-
-def bring_across(conf, settings_file):
-    """Once: the separate tool's album-cover record, and its disk check
-    setting. Nothing in its folder is changed."""
-    old = old_tool((conf.get(OLD_SETTING) or "").strip())
-    if not old:
-        return
-    standins = HERE / "liner" / STANDINS
-    if not standins.exists() and (old / STANDINS).exists():
-        shutil.copy2(old / STANDINS, standins)
-        show.info(f"Brought across from {old}: which artists show an album cover")
-    if CHECK not in conf:
-        try:
-            text = (old / "iPod Liner Notes settings.txt").read_text(encoding="utf-8-sig")
-        except OSError:
-            text = ""
-        m = re.search(r"(?mi)^[ \t]*check disk before writing[ \t]*=[ \t]*(\w+)", text)
-        if m and m.group(1).lower() == "yes":
-            add_setting(settings_file, CHECK, "yes", CHECK_NOTE)
-            conf[CHECK] = "yes"
-            show.info(f"Brought across from {old}: check disk = yes")
-
-
-CHECK_NOTE = """# yes or no: at the end of Update iPod, check the iPod's disk, read only, for
-# damage Windows doesn't always warn about (such as files sharing space). On
-# a full iPod it can take 10 minutes or more. Any question it asks is
-# answered for you."""
-
-
 def music_folder(conf, drive):
     return (conf.get("music folder") or "").strip().rstrip("\\/") or f"{drive}\\Music"
 
@@ -143,7 +84,6 @@ def main(argv=None):
     drive = find_ipod(conf.get("ipod drive"))
     if not drive:
         return 1
-    bring_across(conf, wiki.SETTINGS)
     music = music_folder(conf, drive)
     check = "yes" if (conf.get(CHECK) or "").strip().lower() == "yes" else "no"
     show.info(f"iPod on {drive}" + (f"{DOT}disk check at the end" if check == "yes" else ""))

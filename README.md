@@ -6,10 +6,7 @@ its credits, its tracks' notes and the key people who made it, linked to
 one another. Without it the viewer shows only the pages you write by hand.
 
 It also finds a photo for every artist and updates the iPod's database and
-art cache, so one download does everything. Its lookups and the photo
-scripts are copied from
-[ipod-liner-notes-old](https://github.com/Polytracker/ipod-liner-notes-old)
-(`liner/`), which you don't need.
+art cache, so one download does everything.
 
 The viewer side is on the `notes-wiki` branch of
 [Polytracker/podbox](https://github.com/Polytracker/podbox/tree/notes-wiki):
@@ -24,7 +21,9 @@ Once, on any Windows PC:
    On the installer's first screen, tick **Add python.exe to PATH**.
 2. **This program.** On this page, **Code > Download ZIP**, then extract it
    somewhere to keep, such as `Documents\iPod Liner Notes Wiki`.
-3. **Keys** (optional): each adds a source. See [Keys](#keys) below.
+3. **Keys** (optional, recommended): free keys for Discogs, Last.fm and
+   DeepL add fuller credits, artist photos, more notes and translation. See
+   [Keys](#keys) below.
 4. **The iPod** needs the PodBox build from the `notes-wiki` branch, switched
    on at least once since it was installed.
 
@@ -78,12 +77,6 @@ is denied" and that the volume is in use: that only means it can't lock the
 iPod, and it reads it anyway. If it finds errors, the summary says how to
 repair the disk. Repair it before writing anything else to the iPod.
 
-### If you used iPod Liner Notes before
-
-The first run brings across, from the old iPod Liner Notes folder beside
-this one, which artists show an album cover and its disk check setting.
-Nothing in that folder is changed, and you don't need it after that.
-
 ## Settings
 
 The settings are in their own file, **`Notes Wiki settings.txt`**, in this
@@ -120,19 +113,30 @@ working default, so change only what you want different.
 
 ### Keys
 
-Each key adds a source; all are free and all are optional. Without any, the
-program uses Wikipedia, MusicBrainz and your files' own tags.
+Without any keys the program works, using Wikipedia, Wikidata, MusicBrainz,
+Deezer, TheAudioDB and your music files' own tags. Each key is free, takes a
+few minutes to get, and adds a source that fills many of the gaps those
+leave. Discogs and Last.fm are worth adding for almost any library; DeepL if
+you have music by artists who don't work in English.
 
 | Setting | What it adds | Where to get one |
 | --- | --- | --- |
-| `lastfm key` | Bios, album and track notes, and artist photos, where Wikipedia has none | [last.fm/api](https://www.last.fm/api/account/create) |
-| `discogs token` | Credits, bios and people's photos from Discogs | Discogs: **Settings > Developers > Generate new token** |
-| `deepl key` | Translates bios and notes for artists who don't work in English. Only text that isn't English is sent; 500,000 characters a month free | [deepl.com/pro-api](https://www.deepl.com/pro-api) |
+| `discogs token` | **The biggest difference to Credits pages.** Discogs often lists who played, produced, engineered and wrote an album in more detail than MusicBrainz, and each album's credits come from whichever covers more of it. Also helps identify albums MusicBrainz can't pin down, and adds bios and photos of the key people (on one 390-album library, half the key people's photos found came from Discogs) | Sign in at [discogs.com](https://www.discogs.com), then **Settings > Developers > Generate new token** |
+| `lastfm key` | **Artist photos** (Last.fm is the main source), and bios, album notes and track notes for music Wikipedia doesn't cover, which is most smaller or newer artists (on the same library, almost a third of the track notes) | [last.fm/api/account/create](https://www.last.fm/api/account/create): any name and description; copy the **API key** |
+| `deepl key` | **Translation.** Bios, album notes and track notes for artists who don't work in English come from their own language's Wikipedia, translated, where there's no English article. Only text that isn't English is sent; 500,000 characters a month free, far more than a library needs | [deepl.com/pro-api](https://www.deepl.com/pro-api): the free plan |
 
-Put your keys in a second file beside the settings, **`Notes Wiki
-keys.txt`**, written the same way (`discogs token = ...`, one a line). It's
-never uploaded and an update never replaces it, and a key there wins over
-one in the settings file.
+A key can go in the settings file, but it's better in a file of its own
+beside it, **`Notes Wiki keys.txt`**, written the same way, one a line:
+
+```
+discogs token = abcdef123456
+lastfm key = 0123456789abcdef
+deepl key = 12345678-abcd-...:fx
+```
+
+That file is never uploaded, an update never replaces it, and a key there
+wins over one in the settings file. What was missing before is looked up
+again with the new source after `recheck missing days`.
 
 ### Updating this program
 
@@ -232,12 +236,11 @@ this program writes. See the PodBox notes guide.
 
 ## Saved data
 
-The lookups save what they find in `%APPDATA%\RockboxArtistArt`, the same
-folder ipod-liner-notes-old used, so anything it already looked up is not
-asked for again. The Last.fm key in the settings finds photos too, and is
-saved there for them. This project's own lookups are in its `notes wiki`
-folder there. Each track's tags are kept there too (`tags.json`), so a run
-reads only the files that are new or changed since the last one.
+Everything looked up is saved on your PC in `%APPDATA%\RockboxArtistArt`,
+so it's never asked for twice: a later run looks up only what's new, and
+things due a recheck. Each track's tags are kept there too (`tags.json`),
+so a run reads only the music files that are new or changed since the last
+one. Deleting the folder only means the next run looks everything up again.
 
 ## Other tools
 
@@ -246,7 +249,6 @@ reads only the files that are new or changed since the last one.
 | `tools/check_banners.py` | Checks every banner in `G:\Notes` is one the player draws straight from the file (320 x 132, baseline JPEG, the page's exact name). Reads only |
 | `tools/why_track.py` | Why tracks' notes came from Last.fm rather than Wikipedia, and what a title search would find. Reads only |
 | `tools/why_photo.py` | Why people pages have no photo, by cause, and what each photo source would give. Reads only |
-| `tools/wiki_count.py` | Counts how many pages your library would get, from what ipod-liner-notes has saved. Runs from the ipod-liner-notes folder |
 | `tools/sim_wiki.py` | A wiki for the PodBox simulator, from its test disk, made by this program's own page writer |
 | `tools/sample_wiki.py` | The hand-written sample wiki the viewer was first tested with |
 | `tools/big_wiki.py` | About 10,000 generated pages, for timing the viewer |

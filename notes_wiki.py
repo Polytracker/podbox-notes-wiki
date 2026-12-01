@@ -8,7 +8,7 @@ Liner Notes and Biographies viewer.
 
 It runs in two halves:
 
-1. The lookups, by the scripts copied from ipod-liner-notes (liner/):
+1. The lookups, by the scripts in liner/:
    which release each album is, artists' bios and photos, album notes,
    track notes and credits. They save what they find on this PC and write
    their own files into a folder on this PC, never onto the iPod. Then this
@@ -65,7 +65,7 @@ CHANGED = Path(__file__).resolve().parent / "Pages changed.txt"
 
 
 def run_lookups(music, args, conf):
-    """The copied scripts, in ipod-liner-notes' order, their files kept on this
+    """The scripts in liner/, in their own order, their files kept on this
     PC. track_notes.py asks only Wikidata, Wikipedia and Last.fm, so once the
     albums are identified it runs as a process of its own, alongside the three
     that ask MusicBrainz and Discogs (MusicBrainz allows one request a second
@@ -74,7 +74,7 @@ def run_lookups(music, args, conf):
     import subprocess
     STAGING.mkdir(parents=True, exist_ok=True)
     common = [str(music), "--ipod", str(STAGING)]
-    stage = show.Stage("Identifying the albums (by ids.py, from ipod-liner-notes)")
+    stage = show.Stage("Identifying the albums")
     if ids.main([str(music)]):
         show.error("Identifying the albums stopped. Fix what it says and run again.")
         return False
@@ -93,7 +93,7 @@ def run_lookups(music, args, conf):
     steps = [("Artists' bios and photos", ab.main), ("Album notes", ln.main), ("Credits", cr.main)]
     ok = True
     for n, (title, main) in enumerate(steps, 1):
-        stage = show.Stage(f"{title} ({n} of {len(steps)}, by the scripts from ipod-liner-notes)")
+        stage = show.Stage(f"{title} ({n} of {len(steps)})")
         if main(common):
             show.error(f"{title} stopped. Fix what it says and run again.")
             ok = False

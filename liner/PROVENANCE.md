@@ -18,4 +18,7 @@ change that can only be made here is listed below, with its reason.
 
 ## Changes made here
 
-None.
+- `ids.py` and `artist_bios.py`: the `User-Agent` sent to MusicBrainz,
+  Wikipedia, Discogs and Last.fm names this project, `podbox-notes-wiki`,
+  and its address. Those sites ask every program to name itself; copying
+  either file again means making this change again.
