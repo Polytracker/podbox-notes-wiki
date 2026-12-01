@@ -13,6 +13,24 @@ The viewer side is on the `notes-wiki` branch of
 the wiki needs that build. What that build adds to the PodBox developer's viewer, and why, is in
 [docs/notes-for-podbox-developer.md](docs/notes-for-podbox-developer.md).
 
+## What the pages look like
+
+Each album gets an Album page, a Tracks page for songs with their own
+write-up, the artist's Bio and a Credits page, all linked by the strip under
+the title. Pictures from the PodBox simulator, with the Scrim theme.
+
+**The Beatles, *Sgt. Pepper's Lonely Hearts Club Band*:** Album, Tracks, Bio, Credits
+
+![Sgt. Pepper's Lonely Hearts Club Band: Album, Tracks, Bio and Credits pages](docs/images/sgt-peppers.png)
+
+**Talk Talk, *The Colour of Spring*:** Album, Tracks, Bio, Credits
+
+![The Colour of Spring: Album, Tracks, Bio and Credits pages](docs/images/colour-of-spring.png)
+
+**Masayoshi Takanaka, *All Of Me*:** Album, Bio, Credits (none of its songs has a write-up, so there's no Tracks page)
+
+![All Of Me: Album, Bio and Credits pages](docs/images/all-of-me.png)
+
 ## Setting it up
 
 Once, on any Windows PC:
