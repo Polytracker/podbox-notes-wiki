@@ -7,7 +7,7 @@ From Polytracker (Joe). This is a write-up of the work I've done on your Liner N
 Your viewer is very good for browsing hand-written pages. I wanted a **whole wiki generated from the web** for my library: a page for every artist and album, credits, notes on every track, and pages for the key people who made the records, all linked to each other. To get there I built two things:
 
 1. **A PC scraper**, [Polytracker/podbox-notes-wiki](https://github.com/Polytracker/podbox-notes-wiki) (this repository). On my library of 389 albums it writes about 2,600 pages and 1,380 banners.
-2. **Changes to your viewer**, on the [`notes-wiki`](https://github.com/Polytracker/podbox/tree/notes-wiki) branch of my fork (`3f4195b4`). They're things a generated wiki needs that the viewer couldn't yet do, plus what came out of two rounds of testing on my 6G.
+2. **Changes to your viewer**, on the [`notes-wiki`](https://github.com/Polytracker/podbox/tree/notes-wiki) branch of my fork (`983107c9`). They're things a generated wiki needs that the viewer couldn't yet do, plus what came out of two rounds of testing on my 6G.
 
 Where I could, a change is a **setting that defaults to your current behaviour**, or **only takes effect when a page uses the new mark**. The changes that alter the viewer for everyone are marked **Yes** in the tables below, so you can judge each one.
 
@@ -64,7 +64,7 @@ The two can live in one viewer. Pre-linked pages only change anything when the m
 | **Banners** | None | 320×132 for every album, artist and key person, cropped around faces |
 | **Pages you edit** | Never changed, and `--undo` removes its own | Never changed. No undo yet |
 | **Later runs** | | About 15 seconds with nothing new: tags are read only from new or changed files, only what's new or due is looked up, unchanged pages aren't rewritten, and a list of what changed is written. While it waits on a source, one line counts down what it's waiting for and why |
-| **Packaging** | One program for Windows and macOS, in your Tools release | Python, downloaded as a ZIP, Windows in practice. **Update iPod.bat** does a whole update in one window: it finds the iPod by itself (the drive with PodBox on it), writes the wiki, then runs my older ipod-liner-notes tool for artist photos and your `database_pb` and `artcache_pb`, which it skips when nothing on the iPod has changed. I can package it the same way as yours if you'd like to offer it |
+| **Packaging** | One program for Windows and macOS, in your Tools release | Python, downloaded as a ZIP, Windows in practice. **Update iPod.bat** does a whole update in one window: it finds the iPod by itself (the drive with PodBox on it), writes the wiki, finds artist photos, then runs your `database_pb` and `artcache_pb`, which it skips when nothing on the iPod has changed. I can package it the same way as yours if you'd like to offer it |
 
 ---
 
@@ -100,6 +100,7 @@ All new settings are in all five places, and `check-settings-docs.sh` is silent.
 | **Small text** `<small>…</small>` and a theme `font small` | Draws text in a smaller theme font. Scrim's is 14 px Noto Sans | Sources, facts lines, track numbers and photo credits are lines a page needs but shouldn't shout. Wikipedia's licence needs the sources line on every page | It gives secondary text a proper place, and a theme without the font just draws it at normal size | No: only text in the tag | The font loads with the theme (within the 60 KB font buffer) |
 | **Banners from the page's own `.jpg`** | A banner that's exactly 320×132 is decoded when the page opens, and the art cache's sweep skips it | Prepared banners take 84 KB each in the art cache, only 256 are kept, and a new one only shows from the second visit. With 1,370 banners most never showed | Banners show on the first visit with no art-cache copy, and the scraper already crops them to size around faces | Yes, but only for exact 320×132 JPEGs | One JPEG decode per page opened. It saves up to about 21 MB of art cache |
 | **Notes icon** `{{tracks\|notes=2,5,7}}` | Puts ¶ after the named rows' titles, and the icon opens that track's write-up | Select on a track row plays it, as it should. The reader needs another way from the list to the notes | It makes the track list a way into the write-ups without changing what Select does | No: only lists that use `notes=` | None |
+| **An album's other pages titled with its name** | A page whose front matter names its album (Tracks, Credits, Other Appearances) takes the album's name from the library for its title, plus the part from its file name | A file name can't hold every character an album's can: Axis: Bold as Love is saved as "Axis_ Bold As Love", and its Tracks page was titled that way | Titles read as the album does everywhere else on the player, whatever its file is called | Yes, only where the file name differs from the album's name | None: one copy when the page opens. `notes_source.c`, +11 |
 
 ### 3d. Reading the wiki: these change behaviour, each needs your yes
 
