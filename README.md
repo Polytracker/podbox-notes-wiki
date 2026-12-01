@@ -1,35 +1,52 @@
 # iPod Liner Notes: the notes wiki
 
-Writes a whole wiki of Markdown pages for the PodBox **Liner Notes and
-Biographies** viewer: a page for every artist and album in your library,
-its credits, its tracks' notes and the key people who made it, linked to
-one another. Without it the viewer shows only the pages you write by hand.
+A companion program for [PodBox](https://github.com/anthonyfletcher/podbox),
+the Rockbox-based firmware for the iPod Classic and iPod Video. It writes a
+whole wiki for PodBox's **Liner Notes and Biographies** viewer: a page for
+every artist and album in your library, its credits, its tracks' notes and
+the key people who made it, all linked to one another. It also finds a
+photo for every artist and updates the iPod's database and art cache, so
+one download does everything.
 
-It also finds a photo for every artist and updates the iPod's database and
-art cache, so one download does everything.
-
-The viewer side is on the `notes-wiki` branch of
-[Polytracker/podbox](https://github.com/Polytracker/podbox/tree/notes-wiki):
-the wiki needs that build. What that build adds to the PodBox developer's viewer, and why, is in
-[docs/notes-for-podbox-developer.md](docs/notes-for-podbox-developer.md).
+> [!NOTE]
+> **Experimental, and a work in progress.** The viewer and its Markdown wiki
+> format are the work of PodBox's developer; this program writes pages in
+> that format, so the viewer shows a full library instead of only the pages
+> you write by hand. It needs a PodBox build with a few additions to the
+> viewer, on the `notes-wiki` branch of
+> [Polytracker/podbox](https://github.com/Polytracker/podbox/tree/notes-wiki),
+> a fork of PodBox; they aren't in PodBox's own releases yet. What they add,
+> and why, is in
+> [docs/notes-for-podbox-developer.md](docs/notes-for-podbox-developer.md).
+> This is an independent project, not part of PodBox: please report
+> problems here, not to PodBox.
 
 ## What the pages look like
 
 Each album gets an Album page, a Tracks page for songs with their own
-write-up, the artist's Bio and a Credits page, all linked by the strip under
-the title. Pictures from the PodBox simulator, with the Scrim theme.
+write-up, the artist's Bio and a Credits page, all linked by the strip
+under the title. For each album below, the top row is each page as it
+opens and the bottom row the same pages scrolled down. Pictures from the
+PodBox simulator, with PodBox's Scrim theme, which takes its colours from
+the album cover.
 
 **The Beatles, *Sgt. Pepper's Lonely Hearts Club Band*:** Album, Tracks, Bio, Credits
 
-![Sgt. Pepper's Lonely Hearts Club Band: Album, Tracks, Bio and Credits pages](docs/images/sgt-peppers.png)
+![Sgt. Pepper's Lonely Hearts Club Band: Album, Tracks, Bio and Credits pages, at the top and scrolled down](docs/images/sgt-peppers.png)
 
 **Talk Talk, *The Colour of Spring*:** Album, Tracks, Bio, Credits
 
-![The Colour of Spring: Album, Tracks, Bio and Credits pages](docs/images/colour-of-spring.png)
+![The Colour of Spring: Album, Tracks, Bio and Credits pages, at the top and scrolled down](docs/images/colour-of-spring.png)
 
 **Masayoshi Takanaka, *All Of Me*:** Album, Bio, Credits (none of its songs has a write-up, so there's no Tracks page)
 
-![All Of Me: Album, Bio and Credits pages](docs/images/all-of-me.png)
+![All Of Me: Album, Bio and Credits pages, at the top and scrolled down](docs/images/all-of-me.png)
+
+**Other Appearances and Mentioned In:** an album's Other Appearances lists
+the people on it who are also on your other albums and tracks, each linked;
+an artist's Bio ends with the other pages that mention them.
+
+![The Colour of Spring's Other Appearances, and Mentioned In on The Beatles' Bio](docs/images/other-appearances.png)
 
 ## Setting it up
 
