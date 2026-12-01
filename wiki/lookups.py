@@ -56,6 +56,64 @@ def studio_albums(groups):
     return out
 
 
+REISSUE = re.compile(r"\b(deluxe|anniversary|expanded|remaster(ed)?|edition|reissue|legacy)\b", re.I)
+
+
+def _title_key(title):
+    return cr.fold(title) or (title or "").casefold().strip()
+
+
+def clean_albums(albums):
+    """A studio-album list with each album once: a release ID or a title
+    listed twice in one year keeps the first, and a reissue ("Goo Deluxe
+    Edition", "Abbey Road: 50th Anniversary Edition") goes when its album is
+    listed. Two albums of one name in different years both stay."""
+    out, ids_, seen = [], set(), set()
+    for r in sorted(albums or [], key=lambda r: (r.get("year") or "9999", (r.get("title") or "").casefold())):
+        key = (_title_key(r.get("title")), r.get("year") or "")
+        if (r.get("id") and r["id"] in ids_) or key in seen:
+            continue
+        ids_.add(r.get("id"))
+        seen.add(key)
+        out.append(r)
+    bases = [(r.get("title") or "").casefold() for r in out if not REISSUE.search(r.get("title") or "")]
+
+    def reissue(r):
+        t = (r.get("title") or "").casefold()
+        return bool(REISSUE.search(t)) and any(b and t != b and t.startswith(b)
+                                               and REISSUE.search(t[len(b):]) for b in bases)
+    return [r for r in out if not reissue(r)]
+
+
+# A Wikidata list of an artist's albums in one country ("The Beatles US albums
+# discography"), and the words such a list uses for each country
+COUNTRY_LIST = re.compile(r"\b(UK|US|British|American|Canadian|Australian|Japanese|German|French)\b.*\balbums discography\b")
+COUNTRY_WORDS = {"United Kingdom": {"UK", "British"}, "United States": {"US", "American"},
+                 "United States of America": {"US", "American"}, "Canada": {"Canadian"},
+                 "Australia": {"Australian"}, "Japan": {"Japanese"}, "Germany": {"German"}, "France": {"French"}}
+
+
+def home_albums(albums, home):
+    """Less the albums that are only in another country's list of the
+    artist's albums (Capitol's American and Canadian Beatles LPs), when
+    Wikidata splits them by country and the artist's own country is known.
+    An album also in another kind of list (Magical Mystery Tour, among the
+    soundtrack albums) stays."""
+    words = set()
+    for h in home:
+        words |= COUNTRY_WORDS.get(h, set())
+    if not words:
+        return albums
+
+    def elsewhere(r):
+        lists = r.get("lists") or ()
+        lands = {m.group(1) for m in (COUNTRY_LIST.search(x) for x in lists) if m}
+        other = any("discography" in x and not COUNTRY_LIST.search(x) for x in lists)   # e.g. soundtrack albums
+        return bool(lands) and not lands & words and not other
+    return [r for r in albums if not elsewhere(r)]
+
+
+DISC_VERSION = 2            # lists saved by Wikidata before country lists and editions were left out are asked again
 BUSY_MAX = 3
 WD_ALBUMS_BATCH = 50
 DC_PAGES_MAX = 2            # Discogs is trusted only for an artist this small: past it,
@@ -80,7 +138,7 @@ def _disc_key(a):
 
 def _save_disc(a, albums, source):
     DISCS.mkdir(parents=True, exist_ok=True)
-    ab.save_json(_disc_path(_disc_key(a)), {**{k: v for k, v in a.items() if v}, "source": source,
+    ab.save_json(_disc_path(_disc_key(a)), {**{k: v for k, v in a.items() if v}, "source": source, "v": DISC_VERSION,
                                              "fetched": time.strftime("%Y-%m-%d"), "albums": albums})
     return albums
 
@@ -147,11 +205,14 @@ def wd_albums(qids, session):
         batch = [q for q in qids[n:n + WD_ALBUMS_BATCH] if re.fullmatch(r"Q\d+", q)]
         if not batch:
             continue
-        query = ("SELECT ?artist ?album ?albumLabel ?date ?rg WHERE { "
+        query = ("SELECT ?artist ?album ?albumLabel ?date ?rg ?listLabel ?homeLabel WHERE { "
                  f"VALUES ?artist {{ {' '.join('wd:' + q for q in batch)} }} "
                  f"?album wdt:P175 ?artist . {{ ?album wdt:P31 wd:{STUDIO_ALBUM} }} "
                  f"UNION {{ ?album wdt:P7937 wd:{STUDIO_ALBUM} }} "
+                 "FILTER NOT EXISTS { ?album wdt:P629 ?original } "          # one edition of another album
                  "OPTIONAL { ?album wdt:P577 ?date } OPTIONAL { ?album wdt:P436 ?rg } "
+                 "OPTIONAL { ?album wdt:P361 ?list . ?list rdfs:label ?listLabel FILTER(lang(?listLabel) = 'en') } "
+                 "OPTIONAL { ?artist wdt:P495|wdt:P27 ?home . ?home rdfs:label ?homeLabel FILTER(lang(?homeLabel) = 'en') } "
                  'SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". } }')
         r = sparql(session, query)
         if r is None or not r.ok:
@@ -160,21 +221,27 @@ def wd_albums(qids, session):
             for q in batch:
                 out[q] = None
             continue
-        found = {q: {} for q in batch}
+        found, home = {q: {} for q in batch}, {q: set() for q in batch}
         for b in (r.json().get("results") or {}).get("bindings") or []:
             v = {k: x.get("value", "") for k, x in b.items()}
             q, item = v["artist"].rsplit("/", 1)[-1], v["album"].rsplit("/", 1)[-1]
             title = v.get("albumLabel") or ""
             if q not in found or not title or re.fullmatch(r"Q\d+", title):
                 continue
-            rec = found[q].setdefault(item, {"id": v.get("rg") or f"wd:{item}", "title": title, "year": ""})
+            rec = found[q].setdefault(item, {"id": v.get("rg") or f"wd:{item}", "title": title, "year": "", "lists": set()})
+            if v.get("listLabel"):
+                rec["lists"].add(v["listLabel"])
+            if v.get("homeLabel"):
+                home[q].add(v["homeLabel"])
             y = ab.year((v.get("date") or "")[:4])
             if y and (not rec["year"] or y < rec["year"]):
                 rec["year"] = y
             if v.get("rg") and rec["id"].startswith("wd:"):
                 rec["id"] = v["rg"]
         for q, albums in found.items():
-            out[q] = sorted(albums.values(), key=lambda r: (r["year"] or "9999", r["title"].casefold()))
+            kept = home_albums(list(albums.values()), home[q])
+            out[q] = sorted(({k: v for k, v in r.items() if k != "lists"} for r in kept),
+                            key=lambda r: (r["year"] or "9999", r["title"].casefold()))
     return out
 
 
@@ -225,7 +292,8 @@ def discographies(artists, session=None, mb=None, dc=None, refresh_days=180, say
         saved = ab.load_json(_disc_path(key))
         if saved:
             out[tag] = saved.get("albums")
-        fresh = saved and _age_days(saved) < refresh_days
+        fresh = saved and _age_days(saved) < refresh_days \
+            and not (saved.get("source") == "wikidata" and saved.get("v", 1) < DISC_VERSION)
         if session is not None and saved and saved.get("source") != "musicbrainz" and a.get("mbid") \
                 and missing(saved.get("albums"), own.get(tag) or {}) \
                 and _age_days({"fetched": saved.get("mb_checked")}) >= refresh_days:
@@ -256,7 +324,7 @@ def discographies(artists, session=None, mb=None, dc=None, refresh_days=180, say
         if busy >= BUSY_MAX:
             show.warn("MusicBrainz isn't answering: the short lists are looked at again next run")
     if not due:
-        return out
+        return {t: clean_albums(v) for t, v in out.items()}
     with show.Spinner(f"Asking Wikidata for {len(due)} artists' studio albums"):
         need_qid = sorted({a["mbid"] for a in due.values() if a.get("mbid") and not a.get("qid")})
         if need_qid:
@@ -297,7 +365,7 @@ def discographies(artists, session=None, mb=None, dc=None, refresh_days=180, say
         if albums is not None:                # an answer of none is kept as one
             out[tag] = _save_disc(a, albums, "musicbrainz")
     bar.close(f"{sum(1 for t in rest if out.get(t))} found")
-    return out
+    return {t: clean_albums(v) for t, v in out.items()}
 
 
 def person_key(mbid, dcid):

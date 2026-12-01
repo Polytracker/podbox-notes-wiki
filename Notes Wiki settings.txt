@@ -53,13 +53,16 @@ artists own albums included in other appearances and mentioned in = no
 
 # yes or no: a line on each album's Credits page saying where it was
 # recorded ("Recorded at Electric Lady Studios, New York, 1970"), from
-# MusicBrainz. New albums take no longer; albums already looked up are each
-# asked once more, about a second each, on the first run with it on.
+# MusicBrainz. The first run after switching it on takes longer: every album
+# already looked up is asked once more, about a second each (around 7
+# minutes for 400 albums). After that, new albums take no longer.
 recorded at = no
 
 # yes or no: for a track MusicBrainz marks as a cover, who recorded the song
 # first and when ("A cover of Bob Dylan's "Maggie's Farm" (1965).").
-# MusicBrainz is asked once per song, about a second each, then never again.
+# The first run after switching it on takes longer: MusicBrainz is asked
+# once per cover song, about a second each, which can add several minutes
+# for a big library. After that, only new covers are asked.
 # With no, a cover still says who wrote the song.
 cover originals = no
 

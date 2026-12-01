@@ -83,7 +83,8 @@ desktop shortcut: right-click it, **Send to > Desktop**). In one window it:
    skipped when nothing on the iPod has changed since they last ran;
 5. with `check disk = yes` in the settings, checks the iPod's disk, read
    only, last of all;
-6. ends with a line for each part, and waits for a key.
+6. shows a summary, one line per step saying whether it was done,
+   skipped or failed, and keeps the window open until you press a key.
 
 Then eject the iPod in File Explorer before unplugging it.
 
@@ -135,8 +136,8 @@ working default, so change only what you want different.
 | `album pages` | `basic` | How much of each album's Wikipedia article its page has. `basic`: the introduction, the first paragraph of the critical reception and the review scores. `full` adds Background, Recording, Composition, Title and artwork, the whole Critical reception and Legacy, each under its own heading |
 | `bio pages` | `basic` | The same for artists' Bio pages. `full` adds Early life, Musical style and Legacy |
 | `artists own albums included in other appearances and mentioned in` | `no` | `yes` lists the artist's own albums, and their band's, in a person's Other Appearances and in a Bio's Mentioned In. `no` lists only other artists' albums |
-| `recorded at` | `no` | `yes` adds where each album was recorded to its Credits page ("Recorded at Electric Lady Studios, New York, 1970"), from MusicBrainz. Adds about a second per album, once |
-| `cover originals` | `no` | `yes` says who first recorded a song a track covers, and when ("A cover of Bob Dylan's "Maggie's Farm" (1965)."). Adds about a second per cover song, once. With `no`, a cover still says who wrote the song |
+| `recorded at` | `no` | `yes` adds where each album was recorded to its Credits page ("Recorded at Electric Lady Studios, New York, 1970"), from MusicBrainz. **The first run after switching it on takes longer:** every album you already have is looked up once more, about a second each (around 7 minutes for 400 albums). After that, only new albums are, at no extra cost |
+| `cover originals` | `no` | `yes` says who first recorded a song a track covers, and when ("A cover of Bob Dylan's "Maggie's Farm" (1965)."). **The first run after switching it on takes longer:** each cover song in your library is looked up once, about a second each, which can add several minutes to a big library's run. After that, only new covers are. With `no`, a cover still says who wrote the song |
 
 ### How often to look again
 

@@ -557,3 +557,78 @@ class QuickWrites(unittest.TestCase):
             self.assertEqual(len(reads), 1)                   # only the edited one checked
         finally:
             _a.sha1 = keep
+
+
+class StudioAlbumsCleaned(unittest.TestCase):
+    """Each studio album once: no repeats, reissues or other countries' LPs."""
+
+    def test_repeats_and_reissues(self):
+        from wiki import lookups
+        got = lookups.clean_albums([
+            {"id": "rg-wa", "title": "The Beatles", "year": "1968"},
+            {"id": "rg-wa", "title": "The Beatles: 50th Anniversary Edition", "year": "2018"},
+            {"id": "rg-bfs", "title": "Beatles for Sale", "year": "1964"},
+            {"id": "wd:Q61115038", "title": "Beatles for Sale", "year": "1964"},
+            {"id": "rg-goo", "title": "Goo", "year": "1990"},
+            {"id": "rg-good", "title": "Goo Deluxe Edition", "year": "2005"},
+            {"id": "rg-db1", "title": "David Bowie", "year": "1967"},
+            {"id": "rg-db2", "title": "David Bowie", "year": "1969"},
+            {"id": "dc:1", "title": "剃刀乙女", "year": "2010"},
+            {"id": "dc:2", "title": "檻髪（おりがみ）", "year": "2010"},
+            {"id": "rg-ld", "title": "Love Deluxe", "year": "1992"}])
+        self.assertEqual([(a["title"], a["year"]) for a in got], [
+            ("Beatles for Sale", "1964"), ("David Bowie", "1967"), ("The Beatles", "1968"),
+            ("David Bowie", "1969"), ("Goo", "1990"), ("Love Deluxe", "1992"),
+            ("剃刀乙女", "2010"), ("檻髪（おりがみ）", "2010")])
+
+    WD = {"results": {"bindings": [
+        {"artist": {"value": "x/Q1299"}, "album": {"value": "x/Q1"}, "albumLabel": {"value": "Revolver"},
+         "date": {"value": "1966-08-05"}, "rg": {"value": "rg-rev"},
+         "listLabel": {"value": "The Beatles UK albums discography"}, "homeLabel": {"value": "United Kingdom"}},
+        {"artist": {"value": "x/Q1299"}, "album": {"value": "x/Q1"}, "albumLabel": {"value": "Revolver"},
+         "date": {"value": "1966-08-05"}, "rg": {"value": "rg-rev"},
+         "listLabel": {"value": "The Beatles US albums discography"}, "homeLabel": {"value": "United Kingdom"}},
+        {"artist": {"value": "x/Q1299"}, "album": {"value": "x/Q2"}, "albumLabel": {"value": "Meet the Beatles!"},
+         "date": {"value": "1964-01-20"}, "listLabel": {"value": "The Beatles US albums discography"},
+         "homeLabel": {"value": "United Kingdom"}},
+        {"artist": {"value": "x/Q1299"}, "album": {"value": "x/Q3"}, "albumLabel": {"value": "Twist and Shout"},
+         "date": {"value": "1964-02-03"}, "listLabel": {"value": "The Beatles Canadian albums discography"},
+         "homeLabel": {"value": "United Kingdom"}},
+        {"artist": {"value": "x/Q1299"}, "album": {"value": "x/Q4"}, "albumLabel": {"value": "Magical Mystery Tour"},
+         "date": {"value": "1967-11-27"}, "listLabel": {"value": "The Beatles US albums discography"},
+         "homeLabel": {"value": "United Kingdom"}},
+        {"artist": {"value": "x/Q1299"}, "album": {"value": "x/Q4"}, "albumLabel": {"value": "Magical Mystery Tour"},
+         "date": {"value": "1967-11-27"}, "listLabel": {"value": "The Beatles soundtrack albums discography"},
+         "homeLabel": {"value": "United Kingdom"}},
+        {"artist": {"value": "x/Q5928"}, "album": {"value": "x/Q5"}, "albumLabel": {"value": "The Cry of Love"},
+         "date": {"value": "1971-03-05"}, "homeLabel": {"value": "United States"}}]}}
+
+    def test_other_countries_lps_left_out(self):
+        from unittest import mock
+        from wiki import lookups
+        queries = []
+
+        def sparql(session, query):
+            queries.append(query)
+            return mock.Mock(ok=True, json=lambda: self.WD)
+        with mock.patch.object(lookups, "sparql", side_effect=sparql):
+            got = lookups.wd_albums(["Q1299", "Q5928"], object())
+        self.assertIn("FILTER NOT EXISTS { ?album wdt:P629", queries[0])     # an edition of another album
+        self.assertEqual([a["title"] for a in got["Q1299"]], ["Revolver", "Magical Mystery Tour"])
+        self.assertEqual(got["Q1299"][0], {"id": "rg-rev", "title": "Revolver", "year": "1966"})
+        self.assertEqual([a["title"] for a in got["Q5928"]], ["The Cry of Love"])
+
+    def test_old_wikidata_lists_asked_again(self):
+        import tempfile
+        import time
+        from unittest import mock
+        from wiki import ab, lookups
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(lookups, "DISCS", Path(d)):
+            a = {"mbid": "m1", "qid": "Q1299"}
+            ab.save_json(lookups._disc_path("m1"), {**a, "source": "wikidata", "fetched": time.strftime("%Y-%m-%d"),
+                                                    "albums": [{"id": "x", "title": "Meet the Beatles!", "year": "1964"}]})
+            with mock.patch.object(lookups, "wd_albums", return_value={"Q1299": [{"id": "r", "title": "Revolver", "year": "1966"}]}) as wd:
+                got = lookups.discographies({"The Beatles": a}, session=object(), say=lambda s: None)
+            self.assertTrue(wd.called)
+            self.assertEqual([x["title"] for x in got["The Beatles"]], ["Revolver"])
+            self.assertEqual(ab.load_json(lookups._disc_path("m1"))["v"], lookups.DISC_VERSION)
