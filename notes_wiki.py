@@ -42,7 +42,11 @@ if __name__ == "__main__" and os.environ.get("PYTHONHASHSEED") != "0":
         except KeyboardInterrupt:              # Ctrl+C reaches the run as well; wait for it to stop
             pass
 
-import wiki                                    # noqa: F401  (liner/ on the path, settings file)
+import run_log                                 # noqa: E402
+if __name__ == "__main__":
+    run_log.start()                            # before wiki.show keeps its copy of the screen
+
+import wiki                                    # noqa: F401,E402  (liner/ on the path, settings file)
 from wiki import ab, extras, full, graph, ipod, lookups, pages, people, show, tagcache, titles, watch
 from wiki.write import Writer, banner
 import credits as cr
@@ -80,7 +84,8 @@ def run_lookups(music, args, conf):
         return False
     stage.done()
     root = Path(__file__).resolve().parent
-    code = (f"import sys; sys.path.insert(0, {str(root)!r}); import wiki; import track_notes as t; "
+    code = (f"import sys; sys.path.insert(0, {str(root)!r}); import run_log; run_log.start('track notes', create=False); "
+            "import wiki; import track_notes as t; "
             "sys.exit(t.main(sys.argv[1:]) or 0)")
     log = open(TRACK_LOG, "w", encoding="utf-8")
     status = STAGING / "track notes status.txt"

@@ -88,6 +88,15 @@ desktop shortcut: right-click it, **Send to > Desktop**). In one window it:
 
 Then eject the iPod in File Explorer before unplugging it.
 
+**Everything the run showed is kept in `Update iPod log.txt`** in this
+folder, each line with its time, so you can see afterwards what it did and
+what it waited for: every busy or slow reply, which source, for which album
+or artist, which try and how long the wait was. Lines the window keeps
+rewriting (progress, countdowns) are in it once, as they last stood. The run
+before is kept as `Update iPod log (previous).txt`. PodBox's database and art
+cache tools and the disk check show their own messages only in the window;
+the log says when each started and how it ended.
+
 **The first run can take a few hours**, depending on the size of your
 library: every album, artist and person is looked up, and it says so when it
 starts. Stop it whenever you like (close the window or press Ctrl+C) and run
@@ -198,7 +207,8 @@ is a warning line, once a minute at most. The run ends by saying how many reques
 went to each source, names anything a source didn't answer, and lists
 the pages and banners it wrote, new or
 changed, in `Pages changed.txt`; on a run where nothing changed, nothing
-is written to the iPod.
+is written to the iPod. Run on its own, it keeps its full log in
+`Update iPod log.txt` too.
 
 | Option | Does |
 | --- | --- |

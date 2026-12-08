@@ -42,6 +42,16 @@ import requests
 
 from . import show
 
+try:
+    import run_log                              # the full log of the run, when there is one
+except ImportError:                             # noqa: E722
+    run_log = None
+
+
+def _log(text):
+    if run_log:
+        run_log.event(text)
+
 SOURCES = (("musicbrainz.org", "MusicBrainz"), ("discogs.com", "Discogs"), ("wikidata.org", "Wikidata"),
            ("wikipedia.org", "Wikipedia"), ("wikimedia.org", "Wikimedia Commons"),
            ("audioscrobbler.com", "Last.fm"), ("last.fm", "Last.fm"), ("deepl.com", "DeepL"),
@@ -170,6 +180,7 @@ def pause(secs, sleep=time.sleep):
         head = f"{lead}a pause the source asks for, "
     else:
         return sleep(secs)
+    _log(f"{head}{secs:.0f} s")
     with _lock:
         _pauses[th] = (head, now + secs)
     try:
@@ -386,23 +397,35 @@ def _wrap(request):
     def wrapped(self, method, url, *args, **kw):
         src, key = source(url), object()
         ask = (method, url, repr(kw.get("params")), repr(kw.get("data")))
+        began = time.time()
+        what = _what()
+        lead = f"{what} · " if what else ""
         with _lock:
-            _open[key] = (src, time.time(), threading.get_ident(), ask)
+            _open[key] = (src, began, threading.get_ident(), ask)
             asked[src] += 1
         try:
             r = request(self, method, url, *args, **kw)
         except requests.Timeout:
+            _log(f"{lead}{src} didn't answer in {kw.get('timeout') or '?'} s")
             _failed(src, f"didn't answer in {kw.get('timeout') or '?'} s", ask)
             _warn(src, "slow", f"{src} is slow: no answer after {kw.get('timeout') or '?'} s")
             raise
         except requests.ConnectionError:
+            _log(f"{lead}{src} can't be reached")
             _failed(src, "can't be reached", ask)
             _warn(src, "down", f"Can't reach {src} at the moment")
             raise
         finally:
             with _lock:
                 _open.pop(key, None)
+        took = time.time() - began
+        if took >= SLOW:
+            _log(f"{lead}{src} took {took:.0f} s to answer ({r.status_code})")
         if r.status_code in (429, 500, 502, 503, 504):
+            after = r.headers.get("Retry-After")
+            _log(f"{lead}{src} " + (f"is busy ({r.status_code})" if r.status_code != 429
+                                    else "asks for a pause (429)")
+                 + (f", Retry-After {after} s" if after else ""))
             _failed(src, f"is busy ({r.status_code})" if r.status_code != 429
                     else "asks for a pause (429)", ask)
             with _lock:

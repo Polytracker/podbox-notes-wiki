@@ -161,6 +161,23 @@ class Retries(unittest.TestCase):
         self.assertEqual(watch.waiting(), "")
         self.assertNotIn("didn't answer", show.OUT.getvalue())
 
+    def test_waits_go_in_the_run_log(self):
+        import re
+        import run_log
+        with tempfile.TemporaryDirectory() as t:
+            log = Path(t) / "log.txt"
+            log.write_text("", encoding="utf-8")
+            run_log._state.update(path=log, tag="")
+            try:
+                self.site([503, 503, 200]).get("https://musicbrainz.org/ws/2/release")
+            finally:
+                run_log._state.update(path=None, tag="")
+            got = [re.sub(r"^\d\d:\d\d:\d\d  ", "", l) for l in log.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(got, ["Identifying Points (2 of 3) · MusicBrainz is busy (503)",
+                               "Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 2 of 6 in 2 s",
+                               "Identifying Points (2 of 3) · MusicBrainz is busy (503)",
+                               "Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 3 of 6 in 4 s"])
+
     def test_busy_every_time(self):
         self.assertIsNone(self.site([503] * 6).get("https://musicbrainz.org/ws/2/release"))
         said = show.OUT.getvalue()

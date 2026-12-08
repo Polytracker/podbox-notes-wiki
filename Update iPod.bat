@@ -7,6 +7,9 @@ rem read-only disk check. It finds the iPod by itself; see README.md.
 rem Double-click it, or put a shortcut to it on the desktop.
 cd /d "%~dp0"
 set "PYTHONIOENCODING=utf-8"
+rem A full log of the run, every step, in this folder (run_log.py); the one
+rem before is kept as "Update iPod log (previous).txt"
+set "PODBOX_RUN_LOG=%~dp0Update iPod log.txt"
 
 rem Colours, as the notes wiki shows them
 for /f %%E in ('echo prompt $E^| cmd') do set "ESC=%%E"
@@ -51,14 +54,16 @@ if exist "%IPOD%\Artwork\" type nul > "%IPOD%\Artwork\.liner-notes-last-run"
 
 echo.
 echo %HEAD%▸ Artist photos%OFF%
+call :log "▸ Artist photos"
 echo %DIM%  · Artists showing an album cover are searched for again, and keep the cover%OFF%
 echo %DIM%    if none is found. Press Ctrl+C at any time to stop.%OFF%
-python liner\art_fetch.py artist "%MUSIC%" --retry-not-found --quiet-skips
+python run_log.py liner\art_fetch.py artist "%MUSIC%" --retry-not-found --quiet-skips
 if errorlevel 1 (set "PHOTORESULT=FAILED - see messages above") else (set "PHOTORESULT=done")
 
 echo.
 echo %HEAD%▸ Album covers where no photo was found%OFF%
-python liner\artist_fallback.py "%MUSIC%"
+call :log "▸ Album covers where no photo was found"
+python run_log.py liner\artist_fallback.py "%MUSIC%"
 if errorlevel 1 (set "COVERRESULT=FAILED - see messages above") else (set "COVERRESULT=done")
 
 rem The database and art cache are read from the music, the pictures and the
@@ -67,10 +72,11 @@ rem there's nothing for either to do, and checking takes a second or two
 rem instead of a minute and a half. A missing database is always rebuilt.
 echo.
 echo %HEAD%▸ Database and art cache%OFF%
+call :log "▸ Database and art cache"
 set "TOOLS=%IPOD%\.rockbox\tools"
 set "SAME="
 if exist "%IPOD%\.rockbox\library\database\database_idx.tcd" (
-    python liner\library_state.py check %IPOD%\ && set "SAME=1"
+    python run_log.py liner\library_state.py check %IPOD%\ && set "SAME=1"
 )
 if defined SAME (
     set "DBRESULT=skipped - nothing changed since the last update"
@@ -79,12 +85,16 @@ if defined SAME (
     goto :library_done
 )
 echo %DIM%  · Updating the music database%OFF%
+call :log "database_pb.exe started (its own messages show only on screen)"
 "%TOOLS%\database_pb.exe" %IPOD%\
 if errorlevel 1 (set "DBRESULT=FAILED - see messages above") else (set "DBRESULT=done")
+call :log "database_pb.exe: %DBRESULT%"
 echo %DIM%  · Updating the art cache%OFF%
+call :log "artcache_pb.exe started (its own messages show only on screen)"
 "%TOOLS%\artcache_pb.exe" %IPOD%\
 if errorlevel 1 (set "ARTRESULT=FAILED - see messages above") else (set "ARTRESULT=done")
-if "%DBRESULT%%ARTRESULT%"=="donedone" python liner\library_state.py save %IPOD%\
+call :log "artcache_pb.exe: %ARTRESULT%"
+if "%DBRESULT%%ARTRESULT%"=="donedone" python run_log.py liner\library_state.py save %IPOD%\
 :library_done
 
 rem The read-only disk check comes last: after chkdsk, Windows reads the iPod's
@@ -98,6 +108,7 @@ set "DISKRESULT=skipped - checked before the PodBox install"
 if defined PODBOX_DISK_CHECKED goto :disk_done
 echo.
 echo %HEAD%▸ Checking the iPod's disk, read only%OFF%
+call :log "▸ Checking the iPod's disk, read only (chkdsk's own messages show only on screen)"
 echo %DIM%  · On a full iPod this can take 10 minutes or more; chkdsk's own messages show%OFF%
 echo %DIM%    below. It changes nothing, so Ctrl+C is safe.%OFF%
 echo %DIM%  · Windows will say "Access is denied" and that the volume is in use: that's%OFF%
@@ -113,6 +124,7 @@ echo %OK%  ✓%OFF% Disk OK
 
 echo.
 echo %HEAD%▸ Update iPod finished%OFF%
+call :log "▸ Update iPod finished"
 call :result "Notes wiki        " "%WIKIRESULT%"
 call :result "Artist photos     " "%PHOTORESULT%"
 call :result "Album covers      " "%COVERRESULT%"
@@ -138,6 +150,7 @@ if "%DISKRESULT:~0,6%"=="FAILED" (
     pause
     exit /b 1
 )
+echo %DIM%  · A full log of this run is in "Update iPod log.txt", in %~dp0%OFF%
 echo %DIM%  · Eject the iPod in File Explorer before unplugging it.%OFF%
 echo.
 pause
@@ -146,6 +159,7 @@ exit /b 0
 rem One line of the summary: a green tick when done, grey when left out, red when it failed
 :result
 set "WHAT=%~2"
+call :log "%~1 %~2"
 if "%WHAT:~0,4%"=="done" (
     echo %OK%  ✓%OFF% %~1 %OK%%~2%OFF%
 ) else if "%WHAT:~0,6%"=="FAILED" (
@@ -153,4 +167,9 @@ if "%WHAT:~0,4%"=="done" (
 ) else (
     echo %DIM%  · %~1 %~2%OFF%
 )
+exit /b 0
+
+rem One line in the run's log, with the time
+:log
+if defined PODBOX_RUN_LOG >>"%PODBOX_RUN_LOG%" echo %TIME:~0,8%  %~1
 exit /b 0

@@ -8,5 +8,8 @@ liner/album-cover-fallbacks.json
 Tracks by title.txt
 Track notes log.txt
 Pages changed.txt
+# the full log of the last two runs (run_log.py)
+Update iPod log.txt
+Update iPod log (previous).txt
 # your own keys (Discogs, Last.fm, DeepL): never pushed
 Notes Wiki keys.txt

@@ -16,6 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import run_log                         # noqa: E402
 
 PACKAGES = {"requests": "requests", "PIL": "pillow", "mutagen": "mutagen",
             "numpy": "numpy", "cv2": "opencv-python-headless"}
@@ -74,6 +75,9 @@ def main(argv=None):
     if len(argv) != 1:
         print(__doc__)
         return 2
+    if __name__ == "__main__":
+        run_log.new()                  # this run's log, named by Update iPod.bat
+        run_log.start()
     if not check_packages():
         return 1
     import wiki
