@@ -55,6 +55,15 @@ class RunLog(unittest.TestCase):
         self.assertIn("1/395 albums", screen.getvalue())       # the screen gets everything, as before
         self.assertRegex(self.log.read_text(encoding="utf-8").splitlines()[4], "^" + STAMP)
 
+    def test_keys_kept_out(self):
+        line = ("Katie Tavini: 403 Client Error: Forbidden for url: https://ws.audioscrobbler.com/2.0/"
+                "?method=artist.getinfo&api_key=529ced7cdab982a5&format=json&token=xyz")
+        self.assertEqual(run_log.clean(line),
+                         "Katie Tavini: 403 Client Error: Forbidden for url: https://ws.audioscrobbler.com/2.0/"
+                         "?method=artist.getinfo&api_key=…&format=json&token=…")
+        self.assertEqual(run_log.clean("discogs token = set · key people: 2,658"),
+                         "discogs token = set · key people: 2,658")
+
     def test_event_and_tag(self):
         run_log.new(self.log)
         run_log._state.update(path=self.log, tag="track notes")

@@ -15,7 +15,7 @@ For someone changing the program. `README.md` is for someone running it.
 | `wiki/md.py` | The Markdown the viewer reads, and its file names |
 | `wiki/graph.py` | Who is credited where: the middle of `credits.py`'s `main()`, kept as data |
 | `wiki/people.py` | Key people, who gets a page, and each page's file |
-| `wiki/lookups.py` | Studio albums (Wikidata for everyone in one query, then MusicBrainz, then Discogs; each album once, with `clean_albums()` dropping a repeated release or title and a reissue whose album is listed, and `home_albums()` dropping an album Wikidata lists only in another country's discography, such as Capitol's US Beatles LPs; Wikidata lists saved before `DISC_VERSION` are asked again), and key people's bios many at a time: Wikidata by MusicBrainz ID (a query for hundreds), Wikipedia's openings 20 at a time, Last.fm and Discogs by ID for the rest; key people's photos, by ID, from Wikimedia Commons, then Discogs (`photo()`, its source kept for the credit) |
+| `wiki/lookups.py` | Studio albums (Wikidata for everyone in one query, then MusicBrainz, then Discogs; each album once, with `clean_albums()` dropping a repeated release or title and a reissue whose album is listed, and `home_albums()` dropping an album Wikidata lists only in another country's discography, such as Capitol's US Beatles LPs; Wikidata lists saved before `DISC_VERSION` are asked again), and key people's bios many at a time: Wikidata by MusicBrainz ID (a query for hundreds), Wikipedia's openings 20 at a time, Discogs by ID for the rest; key people's photos, by ID, from Wikimedia Commons, then Discogs (`photo()`, its source kept for the credit) |
 | `wiki/titles.py` | Track write-ups found by title (and an album's Wikidata item by title) where `track_notes.py`'s album entry missed them; saved apart and merged into the pages, never into the copied scripts' saved data |
 | `wiki/full.py` | The articles behind the album and Bio pages, saved whole: the Full sections (`album pages`, `bio pages`), the page trimmed to fit, and the chart line read from `{{Album chart}}` and `{{Certification Table Entry}}` |
 | `wiki/pages.py` | The pages, the strip of an album's pages, and the credits at each page's foot |
@@ -37,7 +37,7 @@ taken by copying the file again. Anything this project needs goes in
 1. `ids.py`, then the other copied scripts as ipod-liner-notes runs them:
    `artist_bios.py`, `liner_notes.py`, `credits.py` one after another (they
    ask MusicBrainz, one request a second in all), with `track_notes.py`
-   alongside as a process of its own (Wikidata, Wikipedia, Last.fm only; its
+   alongside as a process of its own (Wikidata and Wikipedia only; its
    output in `Track notes log.txt`). `ids.py` reads the tags only of files
    that are new or changed since the last run (`wiki/tagcache.py`). Their own files go into
    `%APPDATA%\RockboxArtistArt\notes wiki\liner files`, never onto the iPod;

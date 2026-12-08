@@ -478,7 +478,7 @@ def people(wanted, session, args, online=True, retry_days=30, refresh_days=365, 
         w = wd.get(item[2]) or {}
         (found if intros.get(w.get("article") or "") else rest).append(item)
     asked = args.lastfm_key or args.discogs_token
-    bar = show.Bar("Last.fm and Discogs", len(rest) if asked else 0)
+    bar = show.Bar("Last.fm and Discogs" if args.lastfm_key else "Discogs", len(rest) if asked else 0)
     for key, name, mbid, dcid in found + rest:
         w = wd.get(mbid) or {}
         new = {"artist": name, "mbid": mbid, "discogs": dcid, "wikidata": w.get("wikidata"),

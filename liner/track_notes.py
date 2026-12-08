@@ -318,7 +318,10 @@ def main(argv=None):
     keys = [k for k in sorted(lib) if not only or ab.norm(k) in only or ab.norm(lib[k]["artist"]) in only]
     with_q = [k for k in keys if ((records.get(k) or {}).get("mb") or {}).get("wikidata")]
     if not lastfm_key:
-        keys = with_q
+        # without Last.fm only Wikidata albums are looked up; one with notes
+        # saved from Last.fm before keeps them
+        saved = {k for k in keys if (CACHE / "albums" / f"{ab.safe_name(k)}.json").exists()}
+        keys = [k for k in keys if k in set(with_q) or k in saved]
     print(f"{len(keys)} albums: {len(with_q)} with a Wikidata item to find their songs from"
           + (", the others asked about on Last.fm." if lastfm_key else "."))
 
@@ -343,8 +346,12 @@ def main(argv=None):
             seen = ab.load_json(path) or {}
             fresh = seen.get("wikidata") == q and seen.get("version") == VERSION and not args.refresh and \
                 time.time() - seen.get("checked", 0) < RECHECK_DAYS * 86400 and \
-                seen.get("lastfm") == bool(lastfm_key) and seen.get("translated") == bool(translator)
+                (seen.get("lastfm") == bool(lastfm_key) or not lastfm_key) and \
+                seen.get("translated") == bool(translator)
+            if not q and not lastfm_key and seen:
+                fresh = True                # nothing left to ask about it: its saved notes stay
             if not fresh:
+                before = seen.get("tracks", {}) if not lastfm_key else {}
                 counts["albums looked up"] += 1
                 songs = song_items(album_songs(q, session), session) if q else {}
                 found = match_tracks(album["tracks"], songs)
@@ -366,6 +373,11 @@ def main(argv=None):
                     paras, source, why = track_notes(i, album, song, intros, session, ctx)
                     seen["tracks"][str(i)] = {"paras": paras, "source": source, "why": why,
                                               "article": enwiki(song) if song else ""}
+                # notes saved from Last.fm before it was dropped are kept
+                for i, t in before.items():
+                    if (t.get("source") or "").startswith("last.fm") and t.get("paras") and \
+                            not (seen["tracks"].get(i) or {}).get("paras"):
+                        seen["tracks"][i] = t
                 ab.save_json(path, seen)
             for i, t in sorted(seen.get("tracks", {}).items(), key=lambda kv: int(kv[0])):
                 title = album["tracks"][int(i)][2]

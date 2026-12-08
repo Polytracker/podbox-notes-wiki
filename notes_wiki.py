@@ -70,7 +70,7 @@ CHANGED = Path(__file__).resolve().parent / "Pages changed.txt"
 
 def run_lookups(music, args, conf):
     """The scripts in liner/, in their own order, their files kept on this
-    PC. track_notes.py asks only Wikidata, Wikipedia and Last.fm, so once the
+    PC. track_notes.py asks only Wikidata and Wikipedia, so once the
     albums are identified it runs as a process of its own, alongside the three
     that ask MusicBrainz and Discogs (MusicBrainz allows one request a second
     in all, so those stay one after another). Its output goes to
@@ -157,17 +157,6 @@ def banner_source(folders, picture=None):
     return f"embedded|{mark(audio[0])}" if audio else ""
 
 
-def lastfm_key(conf):
-    """The Last.fm key: the settings file's, saved where the copied scripts
-    read it (art_fetch.py's credentials file), else the one already there."""
-    key = conf.get("lastfm key", "").strip()
-    creds = ab.af.load_credentials()
-    if key and key != creds.lastfm_api_key:
-        creds.lastfm_api_key = key
-        ab.af.save_credentials(creds)
-    return creds.lastfm_api_key or None
-
-
 def main(argv=None):
     conf, drive, music = settings()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -179,7 +168,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.music:
         music = Path(args.music)
-    key = lastfm_key(conf)
+    key = None                                  # Last.fm: its API needs Pro from 1 Dec 2026; not used
 
     began = time.time()
     online = not args.offline

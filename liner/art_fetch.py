@@ -171,7 +171,10 @@ def load_credentials() -> Credentials:
     if not path.exists(): return Credentials()
     try: data = json.loads(path.read_text(encoding="utf-8"))
     except Exception: return Credentials()
-    return Credentials(str(data.get("lastfm_api_key") or ""), str(data.get("lastfm_api_secret") or ""), str(data.get("fanart_api_key") or ""))
+    # Last.fm's API needs a Last.fm Pro subscription from 1 Dec 2026, and is no
+    # longer used: a saved key is left in the file but never read, so every
+    # script that asks for it (bios, album and track notes, photos) skips Last.fm.
+    return Credentials("", "", str(data.get("fanart_api_key") or ""))
 
 def save_credentials(creds: Credentials) -> Path:
     path = get_config_path(); path.parent.mkdir(parents=True, exist_ok=True)

@@ -55,11 +55,11 @@ The two can live in one viewer. Pre-linked pages only change anything when the m
 
 | | `fetch_pb notes` | podbox-notes-wiki |
 | --- | --- | --- |
-| **Sources** | MusicBrainz, Wikidata, Wikipedia (any language) | Those, plus Discogs, Last.fm, DeepL translation, TheAudioDB and Wikimedia Commons |
+| **Sources** | MusicBrainz, Wikidata, Wikipedia (any language) | Those, plus Discogs, DeepL translation, TheAudioDB, Deezer and Wikimedia Commons |
 | **Album page** | The article's opening and one section, plus personnel. The player fills in tracks, mentions and albums | The opening, or a Full setting with Background, Recording, Composition, artwork, the whole reception with critics' scores, and Legacy. A facts line with chart peaks and certification. Key People. A strip linking Bio · Album · Tracks · Credits |
 | **Credits** | Personnel on the album page | Its own page, grouped into Musicians, Producers, Engineers and Songwriters, with roles and track numbers, and optionally where it was recorded |
 | **Other Appearances** | Left to the player (`{{albums\|guest=true}}`) | A page for each album listing who on it appears elsewhere in the library, and on what. The artist's own and band albums are left out by default |
-| **Tracks** | With `--tracks`, a track's own article (roughly doubles the run time) | A write-up for each track: from the album's Wikidata, then by song title, in English or translated, then Last.fm. Cover songs say whose song it is. Long pages are split into Tracks 1–3 |
+| **Tracks** | With `--tracks`, a track's own article (roughly doubles the run time) | A write-up for each track: from the album's Wikidata, then by song title, in English or translated. Cover songs say whose song it is. Long pages are split into Tracks 1–3 |
 | **Artists** | Facts, the opening, members | The opening or Full sections, members with their years, studio albums with the ones you own linked, Also in Your Library, Mentioned In |
 | **Key people** | With `--depth 1`, by role and how often they're credited | Pages for people credited as key on two albums or with a bio of their own. Worked On, with roles per album |
 | **Banners** | None | 320×132 for every album, artist and key person, cropped around faces |

@@ -4,7 +4,8 @@ run_log.py -- a full log of each Update iPod run, in "Update iPod log.txt".
 Everything a run prints goes into the log as well as onto the screen, one
 line at a time, each with the time it was written. A line that the screen
 keeps rewriting (a progress bar, a spinner, a countdown) goes in once, as it
-last stood. The waits behind those lines are written as lines of their own
+last stood, and any key or token in a web address it quotes as "…". The
+waits behind those lines are written as lines of their own
 (`event()`): which source was slow or busy, for what, which try, and how
 long the wait was. So after a run you can tell what it waited on and why.
 
@@ -31,6 +32,8 @@ HERE = Path(__file__).resolve().parent
 ENV = "PODBOX_RUN_LOG"
 DEFAULT = HERE / "Update iPod log.txt"
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+# keys and tokens in web addresses an error line quotes: kept out of the log
+SECRET = re.compile(r"(?i)\b((?:api_?key|auth_key|token|key|secret|access_token)=)[^&\s\"']+")
 _lock = threading.Lock()
 _state = {"path": None, "tag": ""}
 
@@ -64,7 +67,7 @@ def new(p=None):
 def clean(text):
     """What a line shows once a window has drawn it: the part after its last
     carriage return, without colour codes."""
-    return ANSI.sub("", text.split("\r")[-1]).rstrip()
+    return SECRET.sub(r"\1…", ANSI.sub("", text.split("\r")[-1])).rstrip()
 
 
 def _append(lines):

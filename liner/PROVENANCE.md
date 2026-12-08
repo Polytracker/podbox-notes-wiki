@@ -28,3 +28,11 @@ change that can only be made here is listed below, with its reason.
   `Retry-After` is used when it asks for longer, up to a minute; and there's
   no wait after the last try. Joe, 8 Dec 2026: a minute per album was too long
   to sit through. Each request is still paced 1.1–1.2 s apart.
+- `art_fetch.py` (`load_credentials()`) and `track_notes.py`: Last.fm dropped
+  (Joe, 8 Dec 2026). From 1 Dec 2026 its API needs a paid Last.fm Pro
+  subscription, and Joe's key was refused (403). The saved key is no longer
+  read, so every script skips Last.fm (bios, album and track notes, photos).
+  `track_notes.py` keeps what Last.fm gave on earlier runs: turning Last.fm
+  off no longer sends every album back for a look-up, an album without a
+  Wikidata item keeps its saved notes, and a re-check keeps a Last.fm note
+  where nothing replaces it.

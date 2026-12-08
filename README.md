@@ -56,8 +56,8 @@ Once, on any Windows PC:
    On the installer's first screen, tick **Add python.exe to PATH**.
 2. **This program.** On this page, **Code > Download ZIP**, then extract it
    somewhere to keep, such as `Documents\iPod Liner Notes Wiki`.
-3. **Keys** (optional, recommended): free keys for Discogs, Last.fm and
-   DeepL add fuller credits, artist photos, more notes and translation. See
+3. **Keys** (optional, recommended): free keys for Discogs and DeepL add
+   fuller credits, key people's bios and photos, and translation. See
    [Keys](#keys) below.
 4. **The iPod** needs the PodBox build from the `notes-wiki` branch, switched
    on at least once since it was installed.
@@ -106,7 +106,7 @@ few seconds an album.
 
 ### Artist photos
 
-Photos come from Last.fm (with your key), Deezer and TheAudioDB, and are saved as
+Photos come from Deezer and TheAudioDB, and are saved as
 `folder.jpg` in each artist's folder on the iPod. Artists still without one
 are listed in `liner\Artists using album cover.txt` and
 `liner\Artists without photos.txt` in this folder. To use your own picture,
@@ -161,13 +161,17 @@ working default, so change only what you want different.
 Without any keys the program works, using Wikipedia, Wikidata, MusicBrainz,
 Deezer, TheAudioDB and your music files' own tags. Each key is free, takes a
 few minutes to get, and adds a source that fills many of the gaps those
-leave. Discogs and Last.fm are worth adding for almost any library; DeepL if
-you have music by artists who don't work in English.
+leave. Discogs is worth adding for almost any library; DeepL if you have
+music by artists who don't work in English.
+
+**Last.fm isn't used.** From 1 December 2026 a Last.fm API key works only
+with a paid Last.fm Pro subscription, so the program no longer asks Last.fm
+for anything, and a `lastfm key` setting is ignored. Notes and bios saved from
+Last.fm on earlier runs stay on their pages.
 
 | Setting | What it adds | Where to get one |
 | --- | --- | --- |
 | `discogs token` | **The biggest difference to Credits pages.** Discogs often lists who played, produced, engineered and wrote an album in more detail than MusicBrainz, and each album's credits come from whichever covers more of it. Also helps identify albums MusicBrainz can't pin down, and adds bios and photos of the key people (on one 390-album library, half the key people's photos found came from Discogs) | Sign in at [discogs.com](https://www.discogs.com), then **Settings > Developers > Generate new token** |
-| `lastfm key` | **Artist photos** (Last.fm is the main source), and bios, album notes and track notes for music Wikipedia doesn't cover, which is most smaller or newer artists (on the same library, almost a third of the track notes) | [last.fm/api/account/create](https://www.last.fm/api/account/create): any name and description; copy the **API key** |
 | `deepl key` | **Translation.** Bios, album notes and track notes for artists who don't work in English come from their own language's Wikipedia, translated, where there's no English article. Only text that isn't English is sent; 500,000 characters a month free, far more than a library needs | [deepl.com/pro-api](https://www.deepl.com/pro-api): the free plan |
 
 A key can go in the settings file, but it's better in a file of its own
@@ -175,7 +179,6 @@ beside it, **`Notes Wiki keys.txt`**, written the same way, one a line:
 
 ```
 discogs token = abcdef123456
-lastfm key = 0123456789abcdef
 deepl key = 12345678-abcd-...:fx
 ```
 
@@ -243,9 +246,9 @@ Wikidata entry doesn't lead to one, the song is looked for by its title and
 the album's artist (songs only, never an album of the same name), and its
 article must pass the same checks; with a DeepL key, a song with no usable
 English article then tries its article in the artist's language, else in ten
-others, translated (never in place of an English one); Last.fm is only asked
-after that. Every
-track found that way, and every Last.fm write-up left with the reason, is
+others, translated (never in place of an English one). Every
+track found that way, and every Last.fm write-up left from earlier runs with
+the reason, is
 listed in `Tracks by title.txt` after each run. A write-up that turns out
 to be the album's own article (a song's title that redirects to its album)
 is left out, except on a single.
