@@ -11,7 +11,7 @@ four times a second:
 and a printed line, which stays, when a source gives up on an item or
 comes back:
 
-  ! MusicBrainz didn't answer Points after 6 tries (about 1 min) · skipped for now, asked again next run
+  ! MusicBrainz didn't answer Points after 6 tries (30 s) · skipped for now, asked again next run
   ✓ MusicBrainz answering again
 
 How, without changing the copied scripts (liner/): every request goes

@@ -165,9 +165,9 @@ class Retries(unittest.TestCase):
         self.assertIsNone(self.site([503] * 6).get("https://musicbrainz.org/ws/2/release"))
         said = show.OUT.getvalue()
         self.assertEqual(said.count("didn't answer"), 1)
-        self.assertIn("MusicBrainz didn't answer Points after 6 tries (about 1 min) · "
+        self.assertIn("MusicBrainz didn't answer Points after 6 tries (30 s) · "
                       "skipped for now, asked again next run", said)
-        self.assertIn("try 6 of 6 in 32 s", self.clock.seen[-32])
+        self.assertIn("try 6 of 6 in 8 s", self.clock.seen[-8])
         self.assertIn("try 6 of 6 in 1 s", self.clock.seen[-1])       # and no wait after the last
         self.assertEqual(watch.skipped, [("MusicBrainz", "Points")])
         self.assertIn("Points (MusicBrainz)", watch.skipped_line())

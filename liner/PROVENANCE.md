@@ -22,3 +22,9 @@ change that can only be made here is listed below, with its reason.
   Wikipedia, Discogs and Last.fm names this project, `podbox-notes-wiki`,
   and its address. Those sites ask every program to name itself; copying
   either file again means making this change again.
+- `ids.py` (`Site.get()`) and `artist_bios.py` (`mb_get()`): a busy reply is
+  retried after 2, 4, 8, 8 and 8 s (about 30 s in all, before giving up on
+  that item until the next run), not 2, 4, 8, 16 and 32 s; the site's
+  `Retry-After` is used when it asks for longer, up to a minute; and there's
+  no wait after the last try. Joe, 8 Dec 2026: a minute per album was too long
+  to sit through. Each request is still paced 1.1–1.2 s apart.

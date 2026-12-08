@@ -335,14 +335,18 @@ class Site:
             if r.status_code == 404:
                 return None
             if r.status_code in (429, 500, 502, 503, 504):
+                if attempt == 5:
+                    return None                 # the last try: no point waiting again
                 try:
                     pause = float(r.headers.get("Retry-After") or 0)
                 except ValueError:
                     pause = 0
-                # a busy server needs longer than its Retry-After of a second
-                # or so: 2, 4, 8, 16, 32 s, about a minute in all
-                time.sleep(max(pause, 10 * (attempt + 1) if r.status_code == 429
-                                      else 2 ** (attempt + 1)))
+                # The site's Retry-After when it asks for longer, else a short
+                # backoff: a busy MusicBrainz says a second or so and is still busy
+                # then. 2, 4, 8, 8, 8 s (about 30 s in all); a 429 10, 20, 30, 30 s.
+                # Never more than a minute, whatever Retry-After says.
+                back = min(10 * (attempt + 1), 30) if r.status_code == 429 else min(2 ** (attempt + 1), 8)
+                time.sleep(min(max(pause, back), 60))
                 continue
             if r.status_code != 200:
                 return None
