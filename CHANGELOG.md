@@ -17,7 +17,7 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
   4, 4 and 4 seconds apart (about 17 seconds in all, where it was up to 30),
   and MusicBrainz is switched off only after 6 refusals in a row. In the test
   that got every refused request through, in under 5 seconds on average.
-  (`NEWHASH`)
+  (`3e7b807`)
 - **Clearer messages when MusicBrainz is busy.** They no longer read as if
   an album got nothing: an album MusicBrainz didn't answer for says the run
   is carrying on with the other sources for it, the list at the end says
