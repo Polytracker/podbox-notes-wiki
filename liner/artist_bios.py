@@ -463,6 +463,65 @@ MB_UA = {"User-Agent": "podbox-notes-wiki/1.0 ( https://github.com/Polytracker/p
 
 _mb_last = [0.0]
 
+
+class MBSwitch:
+    """When MusicBrainz keeps answering busy, stop asking it for the rest of the
+    run instead of waiting on every album (added in the notes wiki, 9 Dec 2026).
+
+    After OFF_AFTER busy or failed replies in a row it's switched off: requests
+    are refused at once (`refused` counts them), so the run carries on with
+    Discogs, Wikidata and what's saved. Every RETRY_EVERY seconds one request is
+    let through; an answer switches it back on. Whatever was done without it is
+    marked and asked again on the next run."""
+    OFF_AFTER = 3
+    RETRY_EVERY = 300
+
+    def __init__(self, say=print, clock=time.time):
+        self.say, self.clock = say, clock
+        self.busy_run = 0          # busy replies in a row
+        self.off_since = None      # when it was switched off (or last tried while off)
+        self.refused = 0           # requests not made while off
+        self.times_off = 0
+
+    def allowed(self):
+        """Whether to ask MusicBrainz now. While off, one try every RETRY_EVERY s."""
+        if self.off_since is None:
+            return True
+        if self.clock() - self.off_since >= self.RETRY_EVERY:
+            self.off_since = self.clock()          # one try; the rest wait for its answer
+            return True
+        self.refused += 1
+        return False
+
+    def off(self):
+        return self.off_since is not None
+
+    def answered(self):
+        self.busy_run = 0
+        if self.off_since is not None:
+            self.off_since = None
+            self.say("  ✓ MusicBrainz is answering again: using it again")
+
+    def busy(self):
+        """A busy (429, 5xx) or failed reply. True once it's switched off."""
+        self.busy_run += 1
+        if self.off_since is not None:
+            self.off_since = self.clock()          # still busy: wait another RETRY_EVERY
+        elif self.busy_run >= self.OFF_AFTER:
+            self.off_since, self.times_off = self.clock(), self.times_off + 1
+            self.say(f"  ! MusicBrainz is busy ({self.busy_run} busy replies in a row): carrying on with "
+                     f"Discogs, Wikidata and what's saved, and trying MusicBrainz again every "
+                     f"{self.RETRY_EVERY // 60} min. Anything done without it is asked again next run.")
+        return self.off_since is not None
+
+
+MB_SWITCH = MBSwitch()
+
+
+class MBSkipped(requests.RequestException):
+    """MusicBrainz is switched off for now (MBSwitch): nothing was asked."""
+
+
 _mb_pace = [1.2]
 
 def mb_artist_record(session, mbid):
@@ -484,16 +543,23 @@ def mb_get(session, url, params=None):
     """MusicBrainz allows about one request per second; when it's busy (503) it asks
     clients to slow down, so back off and retry rather than skipping the artist."""
     for attempt in range(6):
+        if not MB_SWITCH.allowed():
+            raise MBSkipped("MusicBrainz is busy: skipped for this run")
         wait = _mb_pace[0] - (time.time() - _mb_last[0])
         if wait > 0:
             time.sleep(wait)
-        r = session.get(url, params=params, headers=MB_UA, timeout=20)
+        try:
+            r = session.get(url, params=params, headers=MB_UA, timeout=20)
+        except requests.RequestException:
+            MB_SWITCH.busy()
+            raise
         _mb_last[0] = time.time()
-        if r.status_code not in (503, 429):
+        if r.status_code not in (503, 429) and r.status_code < 500:
+            MB_SWITCH.answered()
             break
         _mb_pace[0] = min(4.0, _mb_pace[0] + 0.8)       # stay slower from now on
-        if attempt == 5:
-            break                                       # the last try: no point waiting again
+        if MB_SWITCH.busy() or attempt == 5:
+            break                                       # switched off, or the last try: no point waiting again
         # MusicBrainz's Retry-After when it asks for longer, else a short backoff
         # (it says a second or so and is still busy then): 2, 4, 8, 8, 8 s, about
         # 30 s in all before giving up. Never more than a minute.
@@ -1297,7 +1363,7 @@ def main(argv=None):
             from_ids = ids_artist(artist)
             # ids.py found a different artist on your albums than the one this bio is about
             moved = bool(meta and from_ids.get("mbid") and meta.get("mbid") and meta["mbid"] != from_ids["mbid"])
-            need = (meta is None or args.refresh or due or moved
+            need = (meta is None or args.refresh or due or moved or meta.get("mb_skipped")
                     or (nothing and (args.retry_not_found or retry_due(meta, args.retry_after)))
                     or (not args.no_banners and meta.get("photo_source") is None))
             new_photo = False
@@ -1313,8 +1379,11 @@ def main(argv=None):
                     # a yearly check keeps the photo already there; --refresh does not
                     keep_photo = (due and not args.refresh and meta.get("photo_source")
                                   and (CACHE / f"{name}.jpg").exists())
+                    refused = MB_SWITCH.refused
                     new, photo = fetch(artist, artists[artist], session, args, known,
                                        want_photo=not keep_photo)
+                    if MB_SWITCH.refused > refused:
+                        new["mb_skipped"] = True      # asked again next run
                     if meta:                          # keep the record of what was written
                         new.update({k: meta[k] for k in ("txt_sha1", "jpg_sha1") if k in meta})
                         if due and not args.refresh and same_bio(meta.get("bio"), new["bio"]):

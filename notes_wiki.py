@@ -417,6 +417,13 @@ def main(argv=None):
     show.info(f"Asked online this run: {line}" if line else "Nothing asked online this run")
     if watch.skipped_line():
         show.warn(watch.skipped_line())
+    sw = ab.MB_SWITCH
+    if sw.times_off:
+        show.warn(f"MusicBrainz was busy: switched off {sw.times_off} time{'s' * (sw.times_off > 1)} this run, "
+                  f"{sw.refused} request{'s' * (sw.refused != 1)} not made"
+                  + (f", {len(ids.MB_MISSED)} album{'s' * (len(ids.MB_MISSED) != 1)} identified without it"
+                     if ids.MB_MISSED else "")
+                  + ". Those albums, artists and notes are asked again next run.")
     print()
     show.good(show.bold(f"Done in {show.clock(time.time() - began)}. ") +
               (f"The wiki is in {out}." if not args.dry_run else "Dry run: nothing was written."))

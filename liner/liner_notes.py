@@ -734,17 +734,21 @@ def main(argv=None):
                 # ids.py settled on a different album than these notes were found for
                 moved = bool(meta and rg and meta.get("rg") and meta["rg"] != rg)
                 if meta is None or args.refresh or due(meta, args.refresh_after) or moved or \
+                        meta.get("mb_skipped") or \
                         (missing and (args.retry_not_found or due(meta, args.retry_after))):
                     fresh = True
                     print(f"{i:4d}/{len(work)} {key}")
                     add_minutes(info, meta)
                     found = {}
+                    refused = ab.MB_SWITCH.refused
                     paras, source = find_notes(info, artist_ids(artist), session, args, found)
                     new = {"key": key, "notes": "\n".join(paras), "source": source,
                            "rg": (found.get("rg") or {}).get("id"), "wikidata": found.get("q"),
                            "year": release_year(info, found), "label": found.get("label", ""),
                            "tracks": info["tracks"], "minutes": info["minutes"],
                            "fetched": time.strftime("%Y-%m-%d")}
+                    if ab.MB_SWITCH.refused > refused:
+                        new["mb_skipped"] = True    # MusicBrainz was switched off: asked again next run
                     if meta:
                         new.update({k: meta[k] for k in ("txt_sha1", "jpg_sha1") if k in meta})
                         if not args.refresh and ab.same_bio(meta.get("notes"), new["notes"]):

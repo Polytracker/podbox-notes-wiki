@@ -66,6 +66,9 @@ SINGLES = {"singles", "single", "misc", "miscellaneous", "loose tracks"}
 LOOKUP_INC = ("artist-credits+recordings+release-groups+isrcs+labels+url-rels+artist-rels"
               "+recording-level-rels+work-rels+work-level-rels"     # works carry the songwriters
               "+release-group-level-rels")                         # the group's Wikidata and Discogs links
+# Albums identified this run while MusicBrainz was switched off (artist_bios.MBSwitch)
+MB_MISSED = set()
+
 # One request an artist serves the bio (url-rels, tags) and the credits (artist-rels):
 # both read it from the same saved copy ("mbart"), so an artist is asked about once.
 ARTIST_INC = "url-rels+artist-rels+tags"
@@ -317,7 +320,10 @@ class Site:
         self.remaining = None
 
     def get(self, url, params=None):
+        mb = url.startswith(MB)
         for attempt in range(6):
+            if mb and not ab.MB_SWITCH.allowed():
+                return None                     # switched off for now: carry on without it
             with self.lock:
                 wait = self.last + self.gap - time.time()
                 if self.remaining is not None and self.remaining <= 2:
@@ -330,6 +336,8 @@ class Site:
             try:
                 r = self.session.get(url, params=params, timeout=30)
             except requests.RequestException:
+                if mb and ab.MB_SWITCH.busy():
+                    return None
                 time.sleep(3 * (attempt + 1))
                 continue
             left = r.headers.get("X-Discogs-Ratelimit-Remaining")
@@ -337,6 +345,12 @@ class Site:
                 self.remaining = int(left)
             if r.status_code == 404:
                 return None
+            if mb:
+                if r.status_code in (429, 500, 502, 503, 504):
+                    if ab.MB_SWITCH.busy():
+                        return None             # switched off: don't wait on this one either
+                else:
+                    ab.MB_SWITCH.answered()
             if r.status_code in (429, 500, 502, 503, 504):
                 if attempt == 5:
                     return None                 # the last try: no point waiting again
@@ -1083,6 +1097,8 @@ def load(album):
 def needs_lookup(album, rec, refresh=False, retry=False, token=None):
     if refresh or not rec or rec.get("format") != FORMAT or rec.get("sig") != signature(album):
         return True
+    if rec.get("mb_skipped"):
+        return True                       # done while MusicBrainz was switched off
     if token and not rec.get("discogs_tried"):
         return True                       # a Discogs token has been added since
     if rec.get("mb") and (rec.get("discogs") or not rec.get("discogs_tried")):
@@ -1116,18 +1132,23 @@ def identify_all(albums, token, refresh=False, retry=False, progress=True):
 
     def run_mb():
         for album in todo:
+            refused = ab.MB_SWITCH.refused
             r, failed = mb.identify(album)
+            skipped = ab.MB_SWITCH.refused > refused or (not r and ab.MB_SWITCH.off())
             with lock:
-                done_mb[album["key"]] = (r, failed)
+                done_mb[album["key"]] = (r, failed, skipped)
             stats["mb"] += 1
 
     def run_dc():
         for album in todo:
             while album["key"] not in done_mb:
                 time.sleep(0.3)
-            r, failed = done_mb[album["key"]]
+            r, failed, skipped = done_mb[album["key"]]
             rec = {"format": FORMAT, "sig": signature(album), "checked": int(time.time()),
                    "key": album["key"], "mb": r, "mb_failed": failed[:5]}
+            if skipped:
+                rec["mb_skipped"] = True          # asked again next run
+                MB_MISSED.add(album["key"])
             if dc:
                 d, dfailed = dc.identify(album, (r or {}).get("discogs") or {}, known.get(album["folder_artist"], ()),
                                          titles.get(album["folder_artist"], ()))

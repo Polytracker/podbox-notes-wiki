@@ -47,3 +47,10 @@ change that can only be made here is listed below, with its reason.
   library artists (after Last.fm was dropped): by the Discogs artist IDs ids.py
   matched to the artist's albums, never by name, with the token from
   `DISCOGS_TOKEN` or the notes wiki's keys or settings file.
+- 9 Dec 2026 (Joe): MusicBrainz switched off for the rest of a run after 3
+  busy replies in a row, tried again every 5 minutes (`artist_bios.MBSwitch`,
+  used by `artist_bios.mb_get`, `ids.Site.get` and the wiki's own requests).
+  What was done without it is marked `mb_skipped` and asked again next run
+  (`ids.needs_lookup()`, and the bio and album-notes loops in `artist_bios.py`
+  and `liner_notes.py`). Before, every album waited through its retries
+  (about 30 s each) however long MusicBrainz stayed busy.

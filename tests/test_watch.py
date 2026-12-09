@@ -141,10 +141,14 @@ class Retries(unittest.TestCase):
         watch._doing[self.me] = "Identifying Points (2 of 3)"
         watch.skipped.clear()
         watch._down.clear()
+        import artist_bios
+        self.ab, self.switch = artist_bios, artist_bios.MB_SWITCH
+        artist_bios.MB_SWITCH = artist_bios.MBSwitch(say=lambda t: show.OUT.write(t + "\n"), clock=self.clock.time)
 
     def tearDown(self):
         show.OUT, watch.time, self.ids.time = self.out, self.real, self.ids_time
         watch._doing.pop(self.me, None)
+        self.ab.MB_SWITCH = self.switch
 
     def site(self, codes):
         site = self.ids.Site(1.1)
@@ -179,18 +183,25 @@ class Retries(unittest.TestCase):
                                "Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 3 of 6 in 4 s"])
 
     def test_busy_every_time(self):
+        # three busy replies in a row switch MusicBrainz off (artist_bios.MBSwitch):
+        # this album is skipped after 3 tries, not 6, and the run says why
         self.assertIsNone(self.site([503] * 6).get("https://musicbrainz.org/ws/2/release"))
         said = show.OUT.getvalue()
         self.assertEqual(said.count("didn't answer"), 1)
-        self.assertIn("MusicBrainz didn't answer Points after 6 tries (30 s) · "
+        self.assertIn("MusicBrainz is busy (3 busy replies in a row): carrying on with Discogs", said)
+        self.assertIn("MusicBrainz didn't answer Points after 3 tries (6 s) · "
                       "skipped for now, asked again next run", said)
-        self.assertIn("try 6 of 6 in 8 s", self.clock.seen[-8])
-        self.assertIn("try 6 of 6 in 1 s", self.clock.seen[-1])       # and no wait after the last
+        self.assertIn("try 3 of 6 in 4 s", self.clock.seen[-4])
+        self.assertIn("try 3 of 6 in 1 s", self.clock.seen[-1])       # and no wait after the last
         self.assertEqual(watch.skipped, [("MusicBrainz", "Points")])
         self.assertIn("Points (MusicBrainz)", watch.skipped_line())
-        # and when it answers again
-        self.site([200]).get("https://musicbrainz.org/ws/2/artist")
-        self.assertIn("MusicBrainz answering again", show.OUT.getvalue())
+        # while it's off, nothing is asked
+        site = self.site([200])
+        self.assertIsNone(site.get("https://musicbrainz.org/ws/2/artist"))
+        # five minutes on, it's tried again, and answers
+        self.clock.now += 300
+        self.assertEqual(site.get("https://musicbrainz.org/ws/2/artist"), {"ok": True})
+        self.assertIn("MusicBrainz is answering again", show.OUT.getvalue())
 
     def test_no_answer_counts_down_too(self):
         site = self.site([])

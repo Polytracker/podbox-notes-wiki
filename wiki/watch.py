@@ -229,12 +229,15 @@ def retried(fn, limit):
                 _limit.pop(th, None)
             fail = _fail.get(th)
             got = _tries.get((th, fail[3])) if fail else None
-            if got and got[0] >= limit:
+            # given up: all its tries failed, or MusicBrainz was switched off part-way
+            sw = getattr(sys.modules.get("artist_bios"), "MB_SWITCH", None)
+            off = bool(fail) and fail[0] == "MusicBrainz" and sw is not None and sw.off()
+            if got and (got[0] >= limit or off):
                 src, item = fail[0], _name(_what(th))
                 took = time.time() - got[1]
                 about = f"about {max(1, round(took / 60))} min" if took >= 60 else f"{round(took)} s"
                 text = (f"{src} didn't answer " + (f"{item} " if item else "")
-                        + f"after {limit} tries ({about}) · "
+                        + f"after {got[0]} {'try' if got[0] == 1 else 'tries'} ({about}) · "
                         + ("skipped for now, asked again next run" if item else "carrying on without it"))
                 with _lock:
                     _tries.pop((th, fail[3]), None)

@@ -161,6 +161,8 @@ def mb_once(session, url, params, timeout=30, missing=None):
     None at once, so a busy MusicBrainz costs seconds, not minutes. A 404
     (an ID MusicBrainz no longer has) is `missing`, so a caller can count it
     as an answer."""
+    if not ab.MB_SWITCH.allowed():
+        return None                         # switched off for now: no answer
     wait = _mb_last[0] + MB_GAP - time.time()
     if wait > 0:
         time.sleep(wait)
@@ -169,7 +171,12 @@ def mb_once(session, url, params, timeout=30, missing=None):
         r = session.get(url, params=params, headers={"User-Agent": ids.UA, "Accept": "application/json"},
                         timeout=timeout)
     except ab.NET_ERRORS:
+        ab.MB_SWITCH.busy()
         return None
+    if r.status_code in (429,) or r.status_code >= 500:
+        ab.MB_SWITCH.busy()
+    else:
+        ab.MB_SWITCH.answered()
     if r.status_code == 404:
         return missing
     try:
