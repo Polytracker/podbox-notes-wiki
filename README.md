@@ -106,7 +106,9 @@ few seconds an album.
 
 ### Artist photos
 
-Photos come from Deezer and TheAudioDB, and are saved as
+Photos come from Deezer, TheAudioDB, fanart.tv (with a fanart.tv key saved
+by `art_fetch.py`) and Discogs (with your Discogs token, by the artist the
+program matched to your own albums, never by name), and are saved as
 `folder.jpg` in each artist's folder on the iPod. Artists still without one
 are listed in `liner\Artists using album cover.txt` and
 `liner\Artists without photos.txt` in this folder. To use your own picture,
@@ -171,7 +173,7 @@ Last.fm on earlier runs stay on their pages.
 
 | Setting | What it adds | Where to get one |
 | --- | --- | --- |
-| `discogs token` | **The biggest difference to Credits pages.** Discogs often lists who played, produced, engineered and wrote an album in more detail than MusicBrainz, and each album's credits come from whichever covers more of it. Also helps identify albums MusicBrainz can't pin down, and adds bios and photos of the key people (on one 390-album library, half the key people's photos found came from Discogs) | Sign in at [discogs.com](https://www.discogs.com), then **Settings > Developers > Generate new token** |
+| `discogs token` | **The biggest difference to Credits pages.** Discogs often lists who played, produced, engineered and wrote an album in more detail than MusicBrainz, and each album's credits come from whichever covers more of it. Also helps identify albums MusicBrainz can't pin down, adds artist photos, and adds bios and photos of the key people (on one 390-album library, half the key people's photos found came from Discogs) | Sign in at [discogs.com](https://www.discogs.com), then **Settings > Developers > Generate new token** |
 | `deepl key` | **Translation.** Bios, album notes and track notes for artists who don't work in English come from their own language's Wikipedia, translated, where there's no English article. Only text that isn't English is sent; 500,000 characters a month free, far more than a library needs | [deepl.com/pro-api](https://www.deepl.com/pro-api): the free plan |
 
 A key can go in the settings file, but it's better in a file of its own

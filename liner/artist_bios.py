@@ -465,6 +465,21 @@ _mb_last = [0.0]
 
 _mb_pace = [1.2]
 
+def mb_artist_record(session, mbid):
+    """An artist's MusicBrainz record, shared with credits.py: the copy it saved
+    (ids.ARTIST_INC) when it has the tags, else asked once with everything both
+    need and saved for credits.py too. An older saved copy without tags (from
+    credits.py before 9 Dec 2026) is topped up once, not asked for every run."""
+    import ids                                    # ids imports this module: not at the top
+    saved = ids.saved_release("mbart", mbid)
+    if saved is not None and "tags" in saved:
+        return saved
+    a = mb_get(session, f"https://musicbrainz.org/ws/2/artist/{mbid}", {"inc": ids.ARTIST_INC, "fmt": "json"})
+    if a and a.get("id"):
+        a.setdefault("tags", [])                  # asked for: none is an answer too
+        ids.save_release("mbart", mbid, a)
+    return a
+
 def mb_get(session, url, params=None):
     """MusicBrainz allows about one request per second; when it's busy (503) it asks
     clients to slow down, so back off and retry rather than skipping the artist."""
@@ -539,8 +554,7 @@ def musicbrainz(artist, session, albums=(), mbid=None):
                 overlap = sum(1 for a in mine if a in titles)
                 if overlap > best_overlap:
                     best, best_overlap = h, overlap
-    a = mb_get(session, f"https://musicbrainz.org/ws/2/artist/{best['id']}",
-               {"inc": "url-rels+tags", "fmt": "json"})
+    a = mb_artist_record(session, best["id"])
     wd = None
     for rel in a.get("relations") or []:
         if rel.get("type") == "wikidata":

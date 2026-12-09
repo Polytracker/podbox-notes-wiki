@@ -66,6 +66,9 @@ SINGLES = {"singles", "single", "misc", "miscellaneous", "loose tracks"}
 LOOKUP_INC = ("artist-credits+recordings+release-groups+isrcs+labels+url-rels+artist-rels"
               "+recording-level-rels+work-rels+work-level-rels"     # works carry the songwriters
               "+release-group-level-rels")                         # the group's Wikidata and Discogs links
+# One request an artist serves the bio (url-rels, tags) and the credits (artist-rels):
+# both read it from the same saved copy ("mbart"), so an artist is asked about once.
+ARTIST_INC = "url-rels+artist-rels+tags"
 EXTRA = r"remaster|version|edit|mix|mono|stereo|live|demo|take|bonus|instrumental|deluxe|expanded|anniversary|edition"
 
 

@@ -609,7 +609,7 @@ def main(argv=None):
     lib_artists = sorted({p[1] for p in release_artist_of if p[0] == "mb"})
     member_of = defaultdict(set)
     for n, a in enumerate(lib_artists, 1):
-        data = fetch(mb, "mbart", a, f"{ids.MB}artist/{a}", {"inc": "url-rels+artist-rels", "fmt": "json"})
+        data = fetch(mb, "mbart", a, f"{ids.MB}artist/{a}", {"inc": ids.ARTIST_INC, "fmt": "json"})
         for d in discogs_artist_ids(data):
             same.join(("mb", a), d)
         for r in (data or {}).get("relations") or []:

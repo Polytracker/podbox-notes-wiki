@@ -93,7 +93,7 @@ def build(lib, records, mb=None, dc=None, progress=print):
     member_of = defaultdict(set)
     g.mbart, g.member_rels = {}, defaultdict(list)
     for a in lib_artists:
-        data = saved_or_fetch(mb, "mbart", a, f"{ids.MB}artist/{a}", {"inc": "url-rels+artist-rels", "fmt": "json"})
+        data = saved_or_fetch(mb, "mbart", a, f"{ids.MB}artist/{a}", {"inc": ids.ARTIST_INC, "fmt": "json"})
         g.mbart[a] = data
         for d in cr.discogs_artist_ids(data):
             same.join(("mb", a), d)

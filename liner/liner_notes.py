@@ -304,7 +304,10 @@ def rg_item(rg, session, info):
                                          "srsearch": f"haswbstatement:P436={rg['id']}", "format": "json"})
     ids = [h["title"] for h in ((r.json().get("query") or {}).get("search") or [])] if r.ok else []
     if not ids:
-        j = ab.mb_get(session, MB + f"release-group/{rg['id']}", {"inc": "url-rels", "fmt": "json"})
+        # the release ids.py saved carries its group's links (release-group-level-rels):
+        # MusicBrainz is asked only for a group found by name, without them
+        j = rg if "relations" in rg else \
+            ab.mb_get(session, MB + f"release-group/{rg['id']}", {"inc": "url-rels", "fmt": "json"})
         for rel in (j or {}).get("relations") or []:
             if rel.get("type") == "wikidata":
                 m = re.search(r"(Q\d+)$", (rel.get("url") or {}).get("resource", ""))

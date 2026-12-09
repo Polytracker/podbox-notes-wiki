@@ -44,6 +44,7 @@ ALBUM_CACHE_FILENAME = "album-art-cache.json"
 LASTFM_API = "https://ws.audioscrobbler.com/2.0/"
 LASTFM_SITE = "https://www.last.fm/music"
 FANART_API = "https://webservice.fanart.tv/v3/music"
+DISCOGS_API = "https://api.discogs.com"
 MUSICBRAINZ_ARTIST_API = "https://musicbrainz.org/ws/2/artist"
 MUSICBRAINZ_RELEASE_API = "https://musicbrainz.org/ws/2/release"
 CAA_RELEASE_FRONT = "https://coverartarchive.org/release/{mbid}/front"
@@ -80,6 +81,7 @@ SOURCE_REPUTATION_WEIGHTS = {
     "last.fm-web": 30.0,
     "last.fm": 30.0,
     "deezer": 25.0,
+    "discogs": 22.0,
     "TheAudioDB": 20.0,
     "fanart.tv": 10.0,
     "cache": 0.0,
@@ -129,6 +131,7 @@ class RateLimiter:
             "theaudiodb": args.theaudiodb_rate_limit,
             "image": args.image_rate_limit,
             "deezer": args.deezer_rate_limit,
+            "discogs": 1.1,                             # 60 requests a minute with a token
         }
         self.last: dict[str, float] = {}
     def wait(self, service: str) -> None:
@@ -610,6 +613,74 @@ def lookup_fanart_artist(name: str, mbid: str, creds: Credentials, args: argpars
     candidates = lookup_fanart_artist_candidates(name, mbid, creds, args, session, limiter)
     return candidates[0] if candidates else None
 
+# -- Discogs (added in the notes wiki, 9 Dec 2026: Last.fm's API needs Pro now) --
+# By Discogs artist ID only, never by name: the IDs ids.py matched to your own
+# albums, so a band sharing a name is never mixed up. Needs a Discogs token.
+
+def discogs_token() -> str:
+    """DISCOGS_TOKEN, else `discogs token` in the notes wiki's keys or settings file."""
+    token = os.environ.get("DISCOGS_TOKEN", "").strip()
+    if token:
+        return token
+    root = Path(__file__).resolve().parent.parent
+    for name in ("Notes Wiki keys.txt", "Notes Wiki settings.txt"):
+        try:
+            for line in (root / name).read_text(encoding="utf-8-sig").splitlines():
+                k, sep, v = line.partition("=")
+                v = v.split("#", 1)[0].strip()
+                if sep and k.strip().lower() == "discogs token" and v:
+                    return v
+        except OSError:
+            pass
+    return ""
+
+
+_DISCOGS_IDS: Optional[dict[str, list[int]]] = None
+
+def discogs_artist_ids(name: str) -> list[int]:
+    """The Discogs IDs of the artist credited on your albums under this folder's
+    name, from the records ids.py saved (read once a run)."""
+    global _DISCOGS_IDS
+    if _DISCOGS_IDS is None:
+        _DISCOGS_IDS = {}
+        for path in sorted((get_config_path().parent / "ids").glob("*.json")):
+            try:
+                rec = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            folder = normalise_name(str(rec.get("key") or "").split(" - ", 1)[0])
+            arts = [a for a in ((rec.get("discogs") or {}).get("artists") or [])
+                    if a.get("id") and a["id"] not in (194, 355)]       # Various, Unknown Artist
+            for a in arts:
+                if normalise_name(a.get("name") or "") == folder or len(arts) == 1:
+                    ids = _DISCOGS_IDS.setdefault(folder, [])
+                    if a["id"] not in ids:
+                        ids.append(a["id"])
+    return (_DISCOGS_IDS.get(normalise_name(name)) or [])[:2]
+
+
+def lookup_discogs_artist_candidates(name: str, session: requests.Session, limiter: RateLimiter) -> list[ImageCandidate]:
+    token = discogs_token()
+    if not token:
+        return []
+    out: list[ImageCandidate] = []
+    for did in discogs_artist_ids(name):
+        limiter.wait("discogs")
+        r = http_get(session, f"{DISCOGS_API}/artists/{did}", headers={"Authorization": f"Discogs token={token}"}, timeout=30)
+        if r.status_code == 404:
+            continue
+        r.raise_for_status()
+        data = r.json()
+        for img in data.get("images") or []:
+            url = img.get("uri") or ""
+            if not url.startswith("http"):
+                continue
+            out.append(ImageCandidate("discogs", data.get("name") or name, image_url=url,
+                                      source_width=int(img.get("width") or 0), source_height=int(img.get("height") or 0),
+                                      source_score=30.0 if img.get("type") == "primary" else 15.0))
+    return out
+
+
 def lookup_theaudiodb_artist_candidates(name: str, session: requests.Session, limiter: RateLimiter) -> list[ImageCandidate]:
     if normalise_name(name) in {"", "unknown artist", "various artists"}:
         return []
@@ -892,6 +963,7 @@ def artist_candidates(name: str, creds: Credentials, args: argparse.Namespace, s
     calls=[
         ("last.fm", lambda: lookup_lastfm_artist_candidates(name,creds,session,limiter)),
         ("fanart.tv", lambda: lookup_fanart_artist_candidates(name,mbid,creds,args,session,limiter)),
+        ("discogs", lambda: lookup_discogs_artist_candidates(name,session,limiter)),
         ("TheAudioDB", lambda: [] if args.no_theaudiodb else lookup_theaudiodb_artist_candidates(name,session,limiter)),
         ("deezer", lambda: [] if args.no_deezer else lookup_deezer_artist_candidates(name,local_albums or [],session,limiter)),
     ]

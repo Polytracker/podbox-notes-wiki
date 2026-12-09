@@ -36,3 +36,14 @@ change that can only be made here is listed below, with its reason.
   off no longer sends every album back for a look-up, an album without a
   Wikidata item keeps its saved notes, and a re-check keeps a Last.fm note
   where nothing replaces it.
+- 9 Dec 2026 (Joe): fewer MusicBrainz requests, and Discogs artist photos.
+  `artist_bios.py` (`mb_artist_record()`) and `credits.py` share one saved
+  MusicBrainz record per artist (`ids.ARTIST_INC`: url-rels, artist-rels and
+  tags), so an artist is asked about once, not once for the bio and again for
+  the credits; a copy saved before without tags is topped up once.
+  `liner_notes.py` (`rg_item()`) reads an album's Wikidata link from the
+  release ids.py saved (it has the group's links) and asks MusicBrainz only for
+  a group found by name. `art_fetch.py` adds Discogs as a photo source for
+  library artists (after Last.fm was dropped): by the Discogs artist IDs ids.py
+  matched to the artist's albums, never by name, with the token from
+  `DISCOGS_TOKEN` or the notes wiki's keys or settings file.
