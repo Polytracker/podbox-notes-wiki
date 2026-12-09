@@ -9,6 +9,9 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
 
 ## 9 December 2026
 
+- **This changelog**, linked from the top of the README; every update from
+  now on adds an entry. `Updating this program` in the README covers
+  `git pull` too. (`3b20144`)
 - **MusicBrainz is switched off for the rest of a run when it's busy.** After
   3 busy replies in a row the run stops waiting on it and carries on with
   Discogs, Wikidata and what earlier runs saved, trying MusicBrainz again
