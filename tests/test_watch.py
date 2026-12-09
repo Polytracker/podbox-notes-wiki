@@ -159,9 +159,9 @@ class Retries(unittest.TestCase):
         self.assertEqual(self.site([503, 503, 200]).get("https://musicbrainz.org/ws/2/release"), {"ok": True})
         seen = self.clock.seen
         self.assertEqual(seen[0], "Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 2 of 6 in 2 s")
-        self.assertIn("Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 3 of 6 in 4 s", seen)
+        self.assertIn("Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 3 of 6 in 3 s", seen)
         self.assertIn("Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 3 of 6 in 1 s", seen)
-        self.assertEqual(len([t for t in seen if "in 4 s" in t or "in 3 s" in t or "in 2 s" in t]), 4)
+        self.assertEqual(len([t for t in seen if "in 3 s" in t or "in 2 s" in t]), 3)
         self.assertEqual(watch.waiting(), "")
         self.assertNotIn("didn't answer", show.OUT.getvalue())
 
@@ -180,21 +180,21 @@ class Retries(unittest.TestCase):
         self.assertEqual(got, ["Identifying Points (2 of 3) · MusicBrainz is busy (503)",
                                "Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 2 of 6 in 2 s",
                                "Identifying Points (2 of 3) · MusicBrainz is busy (503)",
-                               "Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 3 of 6 in 4 s"])
+                               "Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 3 of 6 in 3 s"])
 
     def test_busy_every_time(self):
-        # three busy replies in a row switch MusicBrainz off (artist_bios.MBSwitch):
-        # this album is skipped after 3 tries, not 6, and the run says why
+        # six busy replies in a row switch MusicBrainz off (artist_bios.MBSwitch):
+        # this album gets all its tries (2, 3, 4, 4, 4 s apart), and the run says why
         self.assertIsNone(self.site([503] * 6).get("https://musicbrainz.org/ws/2/release"))
         said = show.OUT.getvalue()
         self.assertEqual(said.count("didn't answer"), 1)
-        self.assertIn("MusicBrainz is busy (3 busy replies in a row): carrying on with", said)
-        self.assertIn("MusicBrainz didn't answer for Points after 3 tries (6 s): carrying on "
+        self.assertIn("MusicBrainz is busy (6 busy replies in a row): carrying on with", said)
+        self.assertIn("MusicBrainz didn't answer for Points after 6 tries (17 s): carrying on "
                       "with the other sources; MusicBrainz is asked again next run", said)
         # the switch's own line is a line of its own, not run into the status line
-        self.assertRegex(said, r"(^|\n)  ! MusicBrainz is busy \(3 busy replies in a row\)")
-        self.assertIn("try 3 of 6 in 4 s", self.clock.seen[-4])
-        self.assertIn("try 3 of 6 in 1 s", self.clock.seen[-1])       # and no wait after the last
+        self.assertRegex(said, r"(^|\n)  ! MusicBrainz is busy \(6 busy replies in a row\)")
+        self.assertIn("try 6 of 6 in 4 s", self.clock.seen[-4])
+        self.assertIn("try 6 of 6 in 1 s", self.clock.seen[-1])       # and no wait after the last
         self.assertEqual(watch.skipped, [("MusicBrainz", "Points")])
         self.assertIn("Points (MusicBrainz)", watch.skipped_line())
         # while it's off, nothing is asked

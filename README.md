@@ -91,8 +91,8 @@ desktop shortcut: right-click it, **Send to > Desktop**). In one window it:
 
 Then eject the iPod in File Explorer before unplugging it.
 
-**When MusicBrainz is busy,** each request is tried a few times, waiting a
-little longer each time. After 3 busy replies in a row the run stops asking it
+**When MusicBrainz is busy,** each request is tried up to 6 times, 2, 3, 4, 4
+and 4 seconds apart. After 6 busy replies in a row the run stops asking it
 and carries on with Discogs, Wikidata and what earlier runs saved, trying
 MusicBrainz again every 5 minutes. It says so on screen and at the end, and
 whatever it did without MusicBrainz (an album's identity, a bio, album notes,

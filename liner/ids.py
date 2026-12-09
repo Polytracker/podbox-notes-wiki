@@ -360,9 +360,13 @@ class Site:
                     pause = 0
                 # The site's Retry-After when it asks for longer, else a short
                 # backoff: a busy MusicBrainz says a second or so and is still busy
-                # then. 2, 4, 8, 8, 8 s (about 30 s in all); a 429 10, 20, 30, 30 s.
-                # Never more than a minute, whatever Retry-After says.
-                back = min(10 * (attempt + 1), 30) if r.status_code == 429 else min(2 ** (attempt + 1), 8)
+                # then. MusicBrainz ab.MB_WAITS (about 17 s in all), other sites 2,
+                # 4, 8, 8, 8 s; a 429 10, 20, 30, 30 s. Never more than a minute,
+                # whatever Retry-After says.
+                if r.status_code == 429:
+                    back = min(10 * (attempt + 1), 30)
+                else:
+                    back = ab.MB_WAITS[attempt] if mb else min(2 ** (attempt + 1), 8)
                 time.sleep(min(max(pause, back), 60))
                 continue
             if r.status_code != 200:

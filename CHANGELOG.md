@@ -9,6 +9,15 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
 
 ## 9 December 2026
 
+- **MusicBrainz is given a fairer chance when it's busy.** Tested on your PC
+  tonight: MusicBrainz turned away about half of all requests, from everyone,
+  in short bursts of a few seconds. The run gave up on it after 3 refusals in
+  a row, which one burst was enough for, so every recent run switched it off
+  on its very first question. Now a busy request is tried up to 6 times, 2, 3,
+  4, 4 and 4 seconds apart (about 17 seconds in all, where it was up to 30),
+  and MusicBrainz is switched off only after 6 refusals in a row. In the test
+  that got every refused request through, in under 5 seconds on average.
+  (`NEWHASH`)
 - **Clearer messages when MusicBrainz is busy.** They no longer read as if
   an album got nothing: an album MusicBrainz didn't answer for says the run
   is carrying on with the other sources for it, the list at the end says

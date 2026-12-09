@@ -23,11 +23,17 @@ change that can only be made here is listed below, with its reason.
   and its address. Those sites ask every program to name itself; copying
   either file again means making this change again.
 - `ids.py` (`Site.get()`) and `artist_bios.py` (`mb_get()`): a busy reply is
-  retried after 2, 4, 8, 8 and 8 s (about 30 s in all, before giving up on
-  that item until the next run), not 2, 4, 8, 16 and 32 s; the site's
-  `Retry-After` is used when it asks for longer, up to a minute; and there's
-  no wait after the last try. Joe, 8 Dec 2026: a minute per album was too long
-  to sit through. Each request is still paced 1.1–1.2 s apart.
+  retried, not after 2, 4, 8, 16 and 32 s, but for MusicBrainz after
+  `artist_bios.MB_WAITS`, 2, 3, 4, 4 and 4 s (about 17 s in all, before giving
+  up on that item until the next run), and for other sites in `Site.get()`
+  after 2, 4, 8, 8 and 8 s; the site's `Retry-After` is used when it asks for
+  longer, up to a minute; and there's no wait after the last try. Joe, 8 Dec
+  2026: a minute per album was too long to sit through (2, 4, 8, 8, 8 s then
+  for both). 9 Dec 2026: MusicBrainz's own timing measured on Joe's PC (272
+  requests over 5 minutes, 45% refused in short bursts averaging 1.7 replies):
+  2, 3, 4, 4, 4 s got every refused request through, in 4.7 s on average,
+  where 2, 4, 8, 8, 8 s got 96% in 8.3 s. Each request is still paced 1.1–1.2
+  s apart.
 - `art_fetch.py` (`load_credentials()`) and `track_notes.py`: Last.fm dropped
   (Joe, 8 Dec 2026). From 1 Dec 2026 its API needs a paid Last.fm Pro
   subscription, and Joe's key was refused (403). The saved key is no longer
@@ -47,8 +53,10 @@ change that can only be made here is listed below, with its reason.
   library artists (after Last.fm was dropped): by the Discogs artist IDs ids.py
   matched to the artist's albums, never by name, with the token from
   `DISCOGS_TOKEN` or the notes wiki's keys or settings file.
-- 9 Dec 2026 (Joe): MusicBrainz switched off for the rest of a run after 3
-  busy replies in a row, tried again every 5 minutes (`artist_bios.MBSwitch`,
+- 9 Dec 2026 (Joe): MusicBrainz switched off for the rest of a run after 6
+  busy replies in a row (3 at first, the same day: a single short burst of
+  refusals switched it off, so it gave up on searches a later try would have
+  got), tried again every 5 minutes (`artist_bios.MBSwitch`,
   used by `artist_bios.mb_get`, `ids.Site.get` and the wiki's own requests).
   What was done without it is marked `mb_skipped` and asked again next run
   (`ids.needs_lookup()`, and the bio and album-notes loops in `artist_bios.py`

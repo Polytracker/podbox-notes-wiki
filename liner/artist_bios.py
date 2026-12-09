@@ -473,7 +473,7 @@ class MBSwitch:
     Discogs, Wikidata and what's saved. Every RETRY_EVERY seconds one request is
     let through; an answer switches it back on. Whatever was done without it is
     marked and asked again on the next run."""
-    OFF_AFTER = 3
+    OFF_AFTER = 6
     RETRY_EVERY = 300
 
     def __init__(self, say=print, clock=time.time):
@@ -516,6 +516,13 @@ class MBSwitch:
 
 
 MB_SWITCH = MBSwitch()
+
+# Waits before MusicBrainz's 2nd to 6th tries of a busy request, in seconds.
+# Its refusals come in short bursts: measured 9 Dec 2026 (272 requests over 5
+# min, 45% refused, bursts averaging 1.7 replies and at most 6), these got a
+# refused request through every time, in 4.7 s on average; 2, 4, 8, 8, 8 got
+# 96% through in 8.3 s.
+MB_WAITS = (2, 3, 4, 4, 4)
 
 
 class MBSkipped(requests.RequestException):
@@ -560,14 +567,14 @@ def mb_get(session, url, params=None):
         _mb_pace[0] = min(4.0, _mb_pace[0] + 0.8)       # stay slower from now on
         if MB_SWITCH.busy() or attempt == 5:
             break                                       # switched off, or the last try: no point waiting again
-        # MusicBrainz's Retry-After when it asks for longer, else a short backoff
-        # (it says a second or so and is still busy then): 2, 4, 8, 8, 8 s, about
-        # 30 s in all before giving up. Never more than a minute.
+        # MusicBrainz's Retry-After when it asks for longer, else MB_WAITS (it
+        # says a second or so and is still busy then): about 17 s in all before
+        # giving up. Never more than a minute.
         try:
             asked = float(r.headers.get("Retry-After", "0") or 0)
         except ValueError:
             asked = 0
-        pause = min(max(asked, min(2 ** (attempt + 1), 8)), 60)
+        pause = min(max(asked, MB_WAITS[attempt]), 60)
         pause += random.uniform(0, 1)                   # jitter, so retries don't line up
         why = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", r.text or ""))[:90].strip()
         print(f"     musicbrainz busy, waiting {pause:.0f} s" + (f" ({why})" if why else ""))

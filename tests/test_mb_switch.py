@@ -32,12 +32,13 @@ class Switch(unittest.TestCase):
 
 
 class Logic(Switch):
-    def test_off_after_three_in_a_row(self):
-        self.assertFalse(self.sw.busy())
-        self.assertFalse(self.sw.busy())
+    def test_off_after_six_in_a_row(self):
+        self.assertEqual(ab.MBSwitch.OFF_AFTER, 6)
+        for _ in range(5):
+            self.assertFalse(self.sw.busy())
         self.sw.answered()                        # an answer in between starts the count again
-        self.assertFalse(self.sw.busy())
-        self.assertFalse(self.sw.busy())
+        for _ in range(5):
+            self.assertFalse(self.sw.busy())
         self.assertTrue(self.sw.busy())
         self.assertEqual(len(self.said), 1)
         self.assertIn("asked again next run", self.said[0])
@@ -46,7 +47,7 @@ class Logic(Switch):
         self.assertEqual(self.sw.refused, 2)
 
     def test_tries_again_every_five_minutes(self):
-        for _ in range(3):
+        for _ in range(ab.MBSwitch.OFF_AFTER):
             self.sw.busy()
         self.clock.t += 299
         self.assertFalse(self.sw.allowed())
@@ -90,18 +91,27 @@ class SiteGet(Switch):
     def test_stops_waiting_once_switched_off(self):
         s = self.site([503] * 10)
         self.assertIsNone(s.get(ids.MB + "release/x"))
-        self.assertEqual(len(self.calls), 3)      # three busy replies, not six
+        self.assertEqual(len(self.calls), 6)      # six busy replies: every try, then off
         self.assertTrue(self.sw.off())
         self.assertIsNone(s.get(ids.MB + "release/y"))
-        self.assertEqual(len(self.calls), 3)      # not asked at all
+        self.assertEqual(len(self.calls), 6)      # not asked at all
         self.assertEqual(self.sw.refused, 1)
 
     @mock.patch("time.sleep", lambda s: None)
     def test_discogs_not_affected(self):
-        for _ in range(3):
+        for _ in range(ab.MBSwitch.OFF_AFTER):
             self.sw.busy()
         s = self.site([200])
         self.assertEqual(s.get(ids.DISCOGS + "releases/1"), {"ok": True})
+
+    @mock.patch("time.sleep", lambda s: None)
+    def test_waits_between_musicbrainz_tries(self):
+        waits = []
+        with mock.patch("time.sleep", waits.append):
+            s = self.site([503] * 5 + [200])
+            self.assertEqual(s.get(ids.MB + "release/x"), {"ok": True})
+        self.assertEqual([w for w in waits if w >= 1], [2, 3, 4, 4, 4])
+        self.assertFalse(self.sw.off())
 
     @mock.patch("time.sleep", lambda s: None)
     def test_answer_after_two_busy_carries_on(self):
@@ -121,7 +131,7 @@ class SiteGet(Switch):
 
 class MbGet(Switch):
     def test_refused_while_off(self):
-        for _ in range(3):
+        for _ in range(ab.MBSwitch.OFF_AFTER):
             self.sw.busy()
         session = mock.Mock()
         with self.assertRaises(ab.MBSkipped):
@@ -134,7 +144,7 @@ class MbGet(Switch):
         session.get.return_value = Reply(503)
         with self.assertRaises(Exception):
             ab.mb_get(session, "https://musicbrainz.org/ws/2/artist/x")
-        self.assertEqual(session.get.call_count, 3)
+        self.assertEqual(session.get.call_count, 6)
         self.assertTrue(self.sw.off())
 
 
