@@ -9,6 +9,14 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
 
 ## 9 December 2026
 
+- **No more files rewritten on every run.** A song on two of your albums
+  (an album and a compilation, say) has one Track file, and each album used
+  to write its own version in turn, every run. It's now written once, from
+  the album released first (a studio album before a live album or
+  compilation). Likewise two folders tagged as the same album share one
+  Notes file, now written from the folder with the most tracks. On Joe's
+  library that's 13 files no longer rewritten each run. Nothing changes on
+  the iPod except which album a shared song's page names. (`COMMIT`)
 - **This changelog**, linked from the top of the README; every update from
   now on adds an entry. `Updating this program` in the README covers
   `git pull` too. (`3b20144`)

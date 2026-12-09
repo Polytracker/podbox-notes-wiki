@@ -138,6 +138,17 @@ def album_info(folder, artist, seen):
     info.update(files=tracks, minutes=None)
     return info
 
+def one_folder_per_album(work):
+    """Two folders tagged as the same album (a stray track beside the album,
+    an EP and an album sharing a title) share one Notes file: it's written
+    once, from the folder with the most tracks (the first, if they're level),
+    so it isn't rewritten by each in turn every run."""
+    most = {}
+    for w in work:
+        if w[3] not in most or w[2]["tracks"] > most[w[3]][2]["tracks"]:
+            most[w[3]] = w
+    return [w for w in work if most[w[3]] is w]
+
 def add_minutes(info, meta):
     """The album's length. Reading every track is slow, so the last run's
     figure is kept while the track count is the same."""
@@ -716,6 +727,7 @@ def main(argv=None):
                 continue
             work.append((artist, folder, info, key))
     ab.save_json(FOLDERS, seen)
+    work = one_folder_per_album(work)
     print(f"{len(work)} albums\n")
 
     counts = {"written": 0, "same": 0, "kept": 0, "error": 0}

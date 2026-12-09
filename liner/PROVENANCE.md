@@ -54,3 +54,12 @@ change that can only be made here is listed below, with its reason.
   (`ids.needs_lookup()`, and the bio and album-notes loops in `artist_bios.py`
   and `liner_notes.py`). Before, every album waited through its retries
   (about 30 s each) however long MusicBrainz stayed busy.
+- 9 Dec 2026 (Joe): one write per file. `track_notes.py` (`page_rank()`): a
+  song on two albums shares one Track file (`<artist> - <title>`), and each
+  album wrote its own version in turn, so 12 files were rewritten every run.
+  Each file is now written once, after every album is read, from the album
+  released first by its MusicBrainz release group (then a studio album, then
+  the shorter album, then by name), read from the saved release, nothing
+  asked online. `liner_notes.py` (`one_folder_per_album()`): two folders
+  tagged as the same album share one Notes file; it's written from the folder
+  with the most tracks.

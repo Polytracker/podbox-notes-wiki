@@ -84,7 +84,7 @@ class TrackNotesKept(unittest.TestCase):
         for key in ("Radiohead - OK Computer", "Radiohead - Airbag"):
             seen = json.loads((tn.CACHE / "albums" / f"{ab.safe_name(key)}.json").read_text(encoding="utf-8"))
             self.assertEqual(seen["tracks"]["0"]["source"], "last.fm", key)
-        self.assertIn("2 last.fm", said.getvalue())
+        self.assertIn("1 last.fm", said.getvalue())               # one page, written from one album
         self.assertEqual(len(list((out / "Artwork" / "Tracks").glob("*.txt"))), 1)   # same title, one page
 
 

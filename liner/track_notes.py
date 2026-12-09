@@ -218,6 +218,18 @@ def lastfm_track(artist, title, album, session, key, mbid=None, lang=None):
 
 
 # ---------------------------------------------------------------- the page
+def page_rank(k, album, rec):
+    """Which album a song's Track file is written from, when it's on more
+    than one (lowest first): the first released, by MusicBrainz's release
+    group for the release ids.py matched; then a studio album over a live
+    album or compilation; then the shorter album; then by name. The same
+    every run, so the file isn't rewritten by each album in turn."""
+    mb = (rec or {}).get("mb") or {}
+    rel = ids.saved_release("mbrel", mb["id"], max_days=None) if mb.get("id") else None
+    rg = (rel or {}).get("release-group") or {}
+    studio = rg.get("primary-type") == "Album" and not rg.get("secondary-types")
+    return (rg.get("first-release-date") or "9999", not studio, len(album["tracks"]), k)
+
 def page_text(title, place, album, paras):
     """The Track file: "#title", a "#facts" line, the paragraphs, and
     "#sources" from the credit line ("# From …") the ladder ends them with."""
@@ -334,6 +346,9 @@ def main(argv=None):
         print("Translating notes for artists who don't work in English, with DeepL")
     counts = {"written": 0, "same": 0, "kept": 0, "albums looked up": 0}
     sources, rejected = {}, []
+    # a song on two albums (an album and a compilation, say) has one file:
+    # it's written once, from the album that wins page_rank()
+    pages = {}
     try:
         for n, k in enumerate(keys, 1):
             album = lib[k]
@@ -388,17 +403,22 @@ def main(argv=None):
                 fname = ab.safe_name(f"{album['artist']} - {title}")
                 if not fname:
                     continue
-                sources[t["source"]] = sources.get(t["source"], 0) + 1
+                rank = page_rank(k, album, rec)
+                if fname in pages and pages[fname][0] <= rank:
+                    continue
                 text = page_text(title, track_number(album, int(i)), album["album"], t["paras"])
-                mp = CACHE / f"{fname}.json"
-                meta = ab.load_json(mp) or {"key": f"{album['artist']} - {title}"}
-                res = ab.write_if_ours(out_dir / f"{fname}.txt", text.encode("utf-8"), meta, "txt_sha1")
-                ab.save_json(mp, meta)
-                counts[res] += 1
+                pages[fname] = (rank, f"{album['artist']} - {title}", text, t["source"])
             print(f"\r  {n}/{len(keys)} albums", end="", flush=True)
     except KeyboardInterrupt:
         print("\nStopped. Albums finished are kept; run again to carry on.")
     print()
+    for fname, (_, key, text, source) in sorted(pages.items()):
+        sources[source] = sources.get(source, 0) + 1
+        mp = CACHE / f"{fname}.json"
+        meta = ab.load_json(mp) or {"key": key}
+        res = ab.write_if_ours(out_dir / f"{fname}.txt", text.encode("utf-8"), meta, "txt_sha1")
+        ab.save_json(mp, meta)
+        counts[res] += 1
     report = HERE / "Tracks not used.txt"
     report.write_text("Songs with an English Wikipedia article for which no notes were used, and why.\n\n"
                       + "\n".join(rejected) + "\n", encoding="utf-8")
