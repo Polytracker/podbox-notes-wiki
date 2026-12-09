@@ -2,6 +2,13 @@
 
 For someone changing the program. `README.md` is for someone running it.
 
+**Every change that a user could notice gets an entry in `CHANGELOG.md`, in
+the same commit:** under today's date at the top, newest first, in plain
+words (what someone running it will see, not how it's done), ending with
+the commit number in brackets. A commit can't name itself, so its number is
+added in a small follow-up commit, or with the next entry. Docs-only changes
+can share one line. `CLAUDE.md` says the same for Claude.
+
 ## The parts
 
 | Part | What it is |

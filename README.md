@@ -21,6 +21,9 @@ one download does everything.
 > This is an independent project, not part of PodBox: please report
 > problems here, not to PodBox.
 
+**What's new:** every update is listed in [CHANGELOG.md](CHANGELOG.md),
+newest first, with what you'll notice.
+
 ## What the pages look like
 
 Each album gets an Album page, a Tracks page for songs with their own
@@ -198,9 +201,11 @@ again with the new source after `recheck missing days`.
 
 ### Updating this program
 
-Download the ZIP again and extract it over the old folder. That replaces
-`Notes Wiki settings.txt`, so note any setting you changed first and set it
-again. Your keys file and everything already looked up are kept.
+See [CHANGELOG.md](CHANGELOG.md) for what each update changes. Then download
+the ZIP again and extract it over the old folder, or, if you cloned it with
+git, run `git pull` in it. Extracting a ZIP replaces `Notes Wiki settings.txt`,
+so note any setting you changed first and set it again (`git pull` keeps your
+changes to it). Your keys file and everything already looked up are kept.
 
 ## Running the notes wiki on its own
 
