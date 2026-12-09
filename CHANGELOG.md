@@ -9,6 +9,14 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
 
 ## 9 December 2026
 
+- **Clearer messages when MusicBrainz is busy.** They no longer read as if
+  an album got nothing: an album MusicBrainz didn't answer for says the run
+  is carrying on with the other sources for it, the list at the end says
+  those albums were done from the other sources this run, and the last line
+  says how many were identified from Discogs instead (and how many weren't
+  identified at all). The notice that MusicBrainz has been switched off is
+  now on a line of its own instead of running into the progress line.
+  MusicBrainz is still asked again for them on the next run. (`COMMIT`)
 - **No more files rewritten on every run.** A song on two of your albums
   (an album and a compilation, say) has one Track file, and each album used
   to write its own version in turn, every run. It's now written once, from

@@ -157,6 +157,25 @@ def banner_source(folders, picture=None):
     return f"embedded|{mark(audio[0])}" if audio else ""
 
 
+def mb_switch_line(sw, lib):
+    """The end of the run's word on MusicBrainz being switched off: what was
+    done instead, and that it's checked again next run."""
+    missed = [dict(a, key=k) for k, a in lib.items() if k in ids.MB_MISSED]
+    found = sum(1 for a in missed if (ids.load(a) or {}).get("discogs"))
+    n = len(ids.MB_MISSED)
+    albums = f"{n} album{'s' * (n != 1)}"
+    if not n:
+        done = "Nothing waited on it"
+    elif found == n:
+        done = f"{albums} identified from Discogs instead"
+    else:
+        done = (f"{albums} done without it: {found} identified from Discogs instead, "
+                f"{n - found} not identified this run")
+    return (f"MusicBrainz was busy, so it was switched off {sw.times_off} time{'s' * (sw.times_off > 1)} "
+            f"({sw.refused} request{'s' * (sw.refused != 1)} not made). {done}; Wikidata and saved "
+            f"notes were used as usual. They're checked with MusicBrainz again next run.")
+
+
 def main(argv=None):
     conf, drive, music = settings()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -419,11 +438,7 @@ def main(argv=None):
         show.warn(watch.skipped_line())
     sw = ab.MB_SWITCH
     if sw.times_off:
-        show.warn(f"MusicBrainz was busy: switched off {sw.times_off} time{'s' * (sw.times_off > 1)} this run, "
-                  f"{sw.refused} request{'s' * (sw.refused != 1)} not made"
-                  + (f", {len(ids.MB_MISSED)} album{'s' * (len(ids.MB_MISSED) != 1)} identified without it"
-                     if ids.MB_MISSED else "")
-                  + ". Those albums, artists and notes are asked again next run.")
+        show.warn(mb_switch_line(sw, lib))
     print()
     show.good(show.bold(f"Done in {show.clock(time.time() - began)}. ") +
               (f"The wiki is in {out}." if not args.dry_run else "Dry run: nothing was written."))

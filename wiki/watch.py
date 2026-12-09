@@ -11,7 +11,7 @@ four times a second:
 and a printed line, which stays, when a source gives up on an item or
 comes back:
 
-  ! MusicBrainz didn't answer Points after 6 tries (30 s) · skipped for now, asked again next run
+  ! MusicBrainz didn't answer for Points after 6 tries (30 s): carrying on with the other sources; MusicBrainz is asked again next run
   ✓ MusicBrainz answering again
 
 How, without changing the copied scripts (liner/): every request goes
@@ -236,9 +236,10 @@ def retried(fn, limit):
                 src, item = fail[0], _name(_what(th))
                 took = time.time() - got[1]
                 about = f"about {max(1, round(took / 60))} min" if took >= 60 else f"{round(took)} s"
-                text = (f"{src} didn't answer " + (f"{item} " if item else "")
-                        + f"after {got[0]} {'try' if got[0] == 1 else 'tries'} ({about}) · "
-                        + ("skipped for now, asked again next run" if item else "carrying on without it"))
+                text = (f"{src} didn't answer " + (f"for {item} " if item else "")
+                        + f"after {got[0]} {'try' if got[0] == 1 else 'tries'} ({about}): "
+                        + (f"carrying on with the other sources; {src} is asked again next run"
+                           if item else "carrying on without it"))
                 with _lock:
                     _tries.pop((th, fail[3]), None)
                     _fail.pop(th, None)
@@ -251,13 +252,25 @@ def retried(fn, limit):
     return wrapped
 
 
+def _switch_said(text):
+    """The MusicBrainz switch's lines, each on a line of its own: show's
+    output first clears the status line a plain print would run into."""
+    t = text.strip()
+    if t.startswith("!"):
+        show.warn(t[1:].strip())
+    elif t.startswith("✓"):
+        show.good(t[1:].strip())
+    else:
+        show.info(t)
+
+
 def skipped_line():
     """The end of the run's word on what a source didn't answer, or ""."""
     names = list(dict.fromkeys(f"{item} ({src})" for src, item in skipped))
     if not names:
         return ""
     shown = ", ".join(names[:8]) + (f" and {len(names) - 8} more" if len(names) > 8 else "")
-    return f"Not answered this run, asked again next run: {shown}"
+    return f"Done from the other sources this run, asked again next run: {shown}"
 
 
 class _Lines:
@@ -476,5 +489,8 @@ def start():
         setattr(holder, fn, retried(getattr(holder, fn), limit))
     if not isinstance(sys.stdout, _Lines):
         sys.stdout = _Lines(sys.stdout)
+    ab = sys.modules.get("artist_bios")
+    if ab is not None:
+        ab.MB_SWITCH.say = _switch_said
     threading.Thread(target=_tick, daemon=True).start()
     atexit.register(_save_counts)

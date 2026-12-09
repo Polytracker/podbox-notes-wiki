@@ -143,7 +143,7 @@ class Retries(unittest.TestCase):
         watch._down.clear()
         import artist_bios
         self.ab, self.switch = artist_bios, artist_bios.MB_SWITCH
-        artist_bios.MB_SWITCH = artist_bios.MBSwitch(say=lambda t: show.OUT.write(t + "\n"), clock=self.clock.time)
+        artist_bios.MB_SWITCH = artist_bios.MBSwitch(say=watch._switch_said, clock=self.clock.time)
 
     def tearDown(self):
         show.OUT, watch.time, self.ids.time = self.out, self.real, self.ids_time
@@ -188,9 +188,11 @@ class Retries(unittest.TestCase):
         self.assertIsNone(self.site([503] * 6).get("https://musicbrainz.org/ws/2/release"))
         said = show.OUT.getvalue()
         self.assertEqual(said.count("didn't answer"), 1)
-        self.assertIn("MusicBrainz is busy (3 busy replies in a row): carrying on with Discogs", said)
-        self.assertIn("MusicBrainz didn't answer Points after 3 tries (6 s) · "
-                      "skipped for now, asked again next run", said)
+        self.assertIn("MusicBrainz is busy (3 busy replies in a row): carrying on with", said)
+        self.assertIn("MusicBrainz didn't answer for Points after 3 tries (6 s): carrying on "
+                      "with the other sources; MusicBrainz is asked again next run", said)
+        # the switch's own line is a line of its own, not run into the status line
+        self.assertRegex(said, r"(^|\n)  ! MusicBrainz is busy \(3 busy replies in a row\)")
         self.assertIn("try 3 of 6 in 4 s", self.clock.seen[-4])
         self.assertIn("try 3 of 6 in 1 s", self.clock.seen[-1])       # and no wait after the last
         self.assertEqual(watch.skipped, [("MusicBrainz", "Points")])
