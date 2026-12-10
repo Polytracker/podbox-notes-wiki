@@ -20,7 +20,7 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
   up while MusicBrainz is busy, that saves minutes; on a quiet run you won't
   notice. Artist bios no longer slow down for the rest of the run after one
   busy reply either. The gap between ordinary requests is unchanged: 1.1
-  seconds, as it has always been. (`NEWHASH`)
+  seconds, as it has always been. (`8d5e963`)
 
 - **The run log says why MusicBrainz refused a request, and what was asked.**
   Each "MusicBrainz is busy" line in `Update iPod log.txt` now gives
