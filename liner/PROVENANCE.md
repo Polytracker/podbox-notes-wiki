@@ -29,7 +29,7 @@ change that can only be made here is listed below, with its reason.
   sites in `Site.get()` after 2, 4, 8, 8 and 8 s; the site's `Retry-After` is used when it asks for
   longer, up to a minute; and there's no wait after the last try. Joe, 8 Dec
   2026: a minute per album was too long to sit through (2, 4, 8, 8, 8 s then
-  for both). 9 Dec 2026: MusicBrainz's own timing measured on Joe's PC (272
+  for both). 9 Dec 2026: MusicBrainz's own timing measured on a Windows PC (272
   requests over 5 minutes, 45% refused in short bursts averaging 1.7 replies):
   2, 3, 4, 4, 4 s got every refused request through, in 4.7 s on average,
   where 2, 4, 8, 8, 8 s got 96% in 8.3 s (2, 3, 4, 4, 4 s used that day).
@@ -45,7 +45,7 @@ change that can only be made here is listed below, with its reason.
   first copy.
 - `art_fetch.py` (`load_credentials()`) and `track_notes.py`: Last.fm dropped
   (Joe, 8 Dec 2026). From 1 Dec 2026 its API needs a paid Last.fm Pro
-  subscription, and Joe's key was refused (403). The saved key is no longer
+  subscription, and the key in use was refused (403). The saved key is no longer
   read, so every script skips Last.fm (bios, album and track notes, photos).
   `track_notes.py` keeps what Last.fm gave on earlier runs: turning Last.fm
   off no longer sends every album back for a look-up, an album without a

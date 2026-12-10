@@ -9,18 +9,40 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
 
 ## 10 December 2026
 
-- **A busy MusicBrainz is retried sooner.** When MusicBrainz turns a request
-  away, it's now tried again every 1.1 seconds, up to 8 times in all (about 8
-  seconds), where it waited 2, 3, 4, 4 and 4 seconds between 6 tries (about 17
-  seconds). MusicBrainz is switched off for the run only after 8 refusals in a
-  row. Measured on your PC over two days (818 requests): MusicBrainz turns
-  requests away in short bursts, and waiting longer before trying again
-  didn't help, it only took longer. With these waits a refused request got
-  through in 1.5 seconds on average, against 3.4. On a run with a lot to look
-  up while MusicBrainz is busy, that saves minutes; on a quiet run you won't
-  notice. Artist bios no longer slow down for the rest of the run after one
-  busy reply either. The gap between ordinary requests is unchanged: 1.1
-  seconds, as it has always been. (`8d5e963`)
+- **A busy MusicBrainz is retried sooner, timed from two days of testing on a
+  Windows PC.** When MusicBrainz turns a request away, it's now tried again
+  every 1.1 seconds, up to 8 times in all (about 8 seconds), where it waited
+  2, 3, 4, 4 and 4 seconds between 6 tries (about 17 seconds). MusicBrainz is
+  switched off for the run only after 8 refusals in a row (was 6). The gap
+  between ordinary requests is unchanged: 1.1 seconds, as it has always
+  been. (`8d5e963`)
+
+  What the tests found:
+  - **The refusals are MusicBrainz's, not the PC's.** No block on the
+    connection, and the program's name made no difference: every refusal
+    said MusicBrainz was overloaded for everyone, or its search was.
+  - **Refusals come in short bursts.** 9 December: 55% of 272 requests got
+    through, the longest run of refusals 6 (about 7 seconds). 10 December:
+    69% of 546 got through, the longest run 4.
+  - **Waiting longer only takes longer.** A retry 1.1 seconds after a refusal
+    was turned away no more often than any other request. A retry about 12
+    seconds after one was turned away far more often (69–79% on both days),
+    and the old 2, 3, 4, 4, 4 waits land there.
+  - **Time for a refused request to get through, on average:** 1.5 seconds
+    retrying every 1.1 seconds, 2.0 every 1.5 seconds, 3.4 with 2, 3, 4, 4, 4
+    (4.7 on 9 December). 8 tries outlast the longest burst seen on either
+    day.
+  - **What it saves:** on a busy night building a library of about 400
+    albums from scratch, roughly half an hour. On a quiet run you won't
+    notice.
+
+  Also:
+  - Artist bios no longer add a random extra second to each retry, or slow
+    down for the rest of the run after one busy reply (up to 4 seconds
+    between requests).
+  - The countdown on screen and the log number the tries "of 8".
+  - A MusicBrainz that's really down is switched off after about 8 seconds,
+    not 17.
 
 - **The run log says why MusicBrainz refused a request, and what was asked.**
   Each "MusicBrainz is busy" line in `Update iPod log.txt` now gives
@@ -31,15 +53,16 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
 
 ## 9 December 2026
 
-- **MusicBrainz is given a fairer chance when it's busy.** Tested on your PC
-  tonight: MusicBrainz turned away about half of all requests, from everyone,
-  in short bursts of a few seconds. The run gave up on it after 3 refusals in
-  a row, which one burst was enough for, so every recent run switched it off
-  on its very first question. Now a busy request is tried up to 6 times, 2, 3,
-  4, 4 and 4 seconds apart (about 17 seconds in all, where it was up to 30),
-  and MusicBrainz is switched off only after 6 refusals in a row. In the test
-  that got every refused request through, in under 5 seconds on average.
-  (`3e7b807`)
+- **MusicBrainz is given a fairer chance when it's busy.** Tested on a Windows
+  PC that evening: MusicBrainz turned away about half of all requests, from
+  everyone, in short bursts of a few seconds. The run gave up on it after 3
+  refusals in a row, which one burst was enough for, so every recent run
+  switched it off on its very first question. Now a busy request is tried up
+  to 6 times, 2, 3, 4, 4 and 4 seconds apart (about 17 seconds in all, where
+  it was up to 30), and MusicBrainz is switched off only after 6 refusals in a
+  row. In the test that got every refused request through, in under 5 seconds
+  on average. (`3e7b807`) Replaced on 10 December: the same test already
+  showed shorter waits did better.
 - **Clearer messages when MusicBrainz is busy.** They no longer read as if
   an album got nothing: an album MusicBrainz didn't answer for says the run
   is carrying on with the other sources for it, the list at the end says
@@ -53,7 +76,7 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
   to write its own version in turn, every run. It's now written once, from
   the album released first (a studio album before a live album or
   compilation). Likewise two folders tagged as the same album share one
-  Notes file, now written from the folder with the most tracks. On Joe's
+  Notes file, now written from the folder with the most tracks. On the test
   library that's 13 files no longer rewritten each run. Nothing changes on
   the iPod except which album a shared song's page names. (`810f88f`)
 - **This changelog**, linked from the top of the README; every update from
