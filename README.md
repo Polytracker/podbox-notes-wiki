@@ -102,7 +102,9 @@ minutes rather than half an hour and loses nothing for good.
 **Everything the run showed is kept in `Update iPod log.txt`** in this
 folder, each line with its time, so you can see afterwards what it did and
 what it waited for: every busy or slow reply, which source, for which album
-or artist, which try and how long the wait was. Lines the window keeps
+or artist, which try and how long the wait was. A refusal from MusicBrainz
+also says why (overloaded for everyone, or too many requests from this
+connection) and what was asked. Lines the window keeps
 rewriting (progress, countdowns) are in it once, as they last stood. The run
 before is kept as `Update iPod log (previous).txt`. PodBox's database and art
 cache tools and the disk check show their own messages only in the window;

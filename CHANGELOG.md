@@ -7,6 +7,15 @@ what an update brings before you take it. Every update adds an entry here.
 To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
 `Notes Wiki keys.txt` are kept), then run `Update iPod.bat` as usual.
 
+## 10 December 2026
+
+- **The run log says why MusicBrainz refused a request, and what was asked.**
+  Each "MusicBrainz is busy" line in `Update iPod log.txt` now gives
+  MusicBrainz's own reason (overloaded for everyone, its search overloaded,
+  or too many requests from this connection) and the full address asked, so
+  a run that can't get through shows whether it's MusicBrainz or this PC.
+  Nothing changes on screen or in how the run behaves. (`NEWHASH`)
+
 ## 9 December 2026
 
 - **MusicBrainz is given a fairer chance when it's busy.** Tested on your PC

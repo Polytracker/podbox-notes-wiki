@@ -409,6 +409,27 @@ def _save_counts():
             pass
 
 
+# MusicBrainz says why it refused in X-RateLimit-Zone
+MB_ZONES = {"global": "overloaded for everyone", "search": "its search overloaded",
+            "per-ip": "too many requests from this connection"}
+
+
+def _mb_why(r):
+    """": overloaded for everyone" and the like, for a run log line."""
+    zone = (r.headers.get("X-RateLimit-Zone") or "").strip()
+    if not zone:
+        return ": no reason given"
+    return f": {MB_ZONES.get(zone, 'zone ' + zone)}"
+
+
+def _address(url, params):
+    """The whole address asked, its parameters included (MusicBrainz's carry no keys)."""
+    try:
+        return requests.Request("GET", url, params=params).prepare().url
+    except Exception:                               # noqa: BLE001
+        return url
+
+
 def _wrap(request):
     def wrapped(self, method, url, *args, **kw):
         src, key = source(url), object()
@@ -439,9 +460,11 @@ def _wrap(request):
             _log(f"{lead}{src} took {took:.0f} s to answer ({r.status_code})")
         if r.status_code in (429, 500, 502, 503, 504):
             after = r.headers.get("Retry-After")
-            _log(f"{lead}{src} " + (f"is busy ({r.status_code})" if r.status_code != 429
-                                    else "asks for a pause (429)")
-                 + (f", Retry-After {after} s" if after else ""))
+            why = f"{r.status_code}{_mb_why(r)}" if src == "MusicBrainz" else str(r.status_code)
+            _log(f"{lead}{src} " + (f"is busy ({why})" if r.status_code != 429
+                                    else f"asks for a pause ({why})")
+                 + (f", Retry-After {after} s" if after else "")
+                 + (f" · asked {_address(url, kw.get('params'))}" if src == "MusicBrainz" else ""))
             _failed(src, f"is busy ({r.status_code})" if r.status_code != 429
                     else "asks for a pause (429)", ask)
             with _lock:

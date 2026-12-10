@@ -14,8 +14,10 @@ from wiki import show, watch          # noqa: E402
 
 
 class Reply:
-    def __init__(self, code, after=None):
+    def __init__(self, code, after=None, zone=None):
         self.status_code, self.headers = code, {"Retry-After": after} if after else {}
+        if zone:
+            self.headers["X-RateLimit-Zone"] = zone
 
     def json(self):
         return {"ok": True}
@@ -41,7 +43,11 @@ class FakeSession:
     """ids.Site's session, its replies given in turn, through the watched request."""
     def __init__(self, codes):
         self.codes, self.headers = list(codes), {}
-        self.request = watch._wrap(lambda me, method, url, **kw: Reply(self.codes.pop(0)))
+        self.request = watch._wrap(lambda me, method, url, **kw: self.reply())
+
+    def reply(self):
+        code = self.codes.pop(0)
+        return code if isinstance(code, Reply) else Reply(code)
 
     def get(self, url, params=None, timeout=None):
         return self.request(self, "GET", url, params=params, timeout=timeout)
@@ -173,14 +179,24 @@ class Retries(unittest.TestCase):
             log.write_text("", encoding="utf-8")
             run_log._state.update(path=log, tag="")
             try:
-                self.site([503, 503, 200]).get("https://musicbrainz.org/ws/2/release")
+                self.site([Reply(503, "1", "global"), Reply(503, zone="per-ip"), 200]).get(
+                    "https://musicbrainz.org/ws/2/release/", {"query": "barcode:(1 OR 2)", "fmt": "json"})
             finally:
                 run_log._state.update(path=None, tag="")
             got = [re.sub(r"^\d\d:\d\d:\d\d  ", "", l) for l in log.read_text(encoding="utf-8").splitlines()]
-        self.assertEqual(got, ["Identifying Points (2 of 3) · MusicBrainz is busy (503)",
-                               "Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 2 of 6 in 2 s",
-                               "Identifying Points (2 of 3) · MusicBrainz is busy (503)",
-                               "Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 3 of 6 in 3 s"])
+        asked = "https://musicbrainz.org/ws/2/release/?query=barcode%3A%281+OR+2%29&fmt=json"
+        self.assertEqual(got, [
+            "Identifying Points (2 of 3) · MusicBrainz is busy (503: overloaded for everyone), "
+            "Retry-After 1 s · asked " + asked,
+            "Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 2 of 6 in 2 s",
+            "Identifying Points (2 of 3) · MusicBrainz is busy (503: too many requests from this connection)"
+            " · asked " + asked,
+            "Identifying Points (2 of 3) · MusicBrainz is busy (503) · try 3 of 6 in 3 s"])
+
+    def test_refusal_reasons(self):
+        self.assertEqual(watch._mb_why(Reply(503)), ": no reason given")
+        self.assertEqual(watch._mb_why(Reply(503, zone="search")), ": its search overloaded")
+        self.assertEqual(watch._mb_why(Reply(503, zone="ua")), ": zone ua")
 
     def test_busy_every_time(self):
         # six busy replies in a row switch MusicBrainz off (artist_bios.MBSwitch):
