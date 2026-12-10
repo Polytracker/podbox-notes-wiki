@@ -321,7 +321,8 @@ class Site:
 
     def get(self, url, params=None):
         mb = url.startswith(MB)
-        for attempt in range(6):
+        tries = ab.MB_TRIES if mb else 6
+        for attempt in range(tries):
             if mb and not ab.MB_SWITCH.allowed():
                 return None                     # switched off for now: carry on without it
             with self.lock:
@@ -352,7 +353,7 @@ class Site:
                 else:
                     ab.MB_SWITCH.answered()
             if r.status_code in (429, 500, 502, 503, 504):
-                if attempt == 5:
+                if attempt == tries - 1:
                     return None                 # the last try: no point waiting again
                 try:
                     pause = float(r.headers.get("Retry-After") or 0)
@@ -360,8 +361,8 @@ class Site:
                     pause = 0
                 # The site's Retry-After when it asks for longer, else a short
                 # backoff: a busy MusicBrainz says a second or so and is still busy
-                # then. MusicBrainz ab.MB_WAITS (about 17 s in all), other sites 2,
-                # 4, 8, 8, 8 s; a 429 10, 20, 30, 30 s. Never more than a minute,
+                # then. MusicBrainz ab.MB_WAITS (1.1 s each, 8 tries), other sites
+                # 2, 4, 8, 8, 8 s; a 429 10, 20, 30, 30 s. Never more than a minute,
                 # whatever Retry-After says.
                 if r.status_code == 429:
                     back = min(10 * (attempt + 1), 30)

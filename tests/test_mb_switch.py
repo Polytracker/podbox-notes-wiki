@@ -32,12 +32,13 @@ class Switch(unittest.TestCase):
 
 
 class Logic(Switch):
-    def test_off_after_six_in_a_row(self):
-        self.assertEqual(ab.MBSwitch.OFF_AFTER, 6)
-        for _ in range(5):
+    def test_off_after_eight_in_a_row(self):
+        self.assertEqual(ab.MBSwitch.OFF_AFTER, 8)
+        self.assertEqual(ab.MB_TRIES, ab.MBSwitch.OFF_AFTER)   # a busy request gets every try first
+        for _ in range(7):
             self.assertFalse(self.sw.busy())
         self.sw.answered()                        # an answer in between starts the count again
-        for _ in range(5):
+        for _ in range(7):
             self.assertFalse(self.sw.busy())
         self.assertTrue(self.sw.busy())
         self.assertEqual(len(self.said), 1)
@@ -91,10 +92,10 @@ class SiteGet(Switch):
     def test_stops_waiting_once_switched_off(self):
         s = self.site([503] * 10)
         self.assertIsNone(s.get(ids.MB + "release/x"))
-        self.assertEqual(len(self.calls), 6)      # six busy replies: every try, then off
+        self.assertEqual(len(self.calls), 8)      # eight busy replies: every try, then off
         self.assertTrue(self.sw.off())
         self.assertIsNone(s.get(ids.MB + "release/y"))
-        self.assertEqual(len(self.calls), 6)      # not asked at all
+        self.assertEqual(len(self.calls), 8)      # not asked at all
         self.assertEqual(self.sw.refused, 1)
 
     @mock.patch("time.sleep", lambda s: None)
@@ -108,9 +109,9 @@ class SiteGet(Switch):
     def test_waits_between_musicbrainz_tries(self):
         waits = []
         with mock.patch("time.sleep", waits.append):
-            s = self.site([503] * 5 + [200])
+            s = self.site([503] * 7 + [200])
             self.assertEqual(s.get(ids.MB + "release/x"), {"ok": True})
-        self.assertEqual([w for w in waits if w >= 1], [2, 3, 4, 4, 4])
+        self.assertEqual([w for w in waits if w >= 1], [1.1] * 7)
         self.assertFalse(self.sw.off())
 
     @mock.patch("time.sleep", lambda s: None)
@@ -144,7 +145,7 @@ class MbGet(Switch):
         session.get.return_value = Reply(503)
         with self.assertRaises(Exception):
             ab.mb_get(session, "https://musicbrainz.org/ws/2/artist/x")
-        self.assertEqual(session.get.call_count, 6)
+        self.assertEqual(session.get.call_count, 8)
         self.assertTrue(self.sw.off())
 
 

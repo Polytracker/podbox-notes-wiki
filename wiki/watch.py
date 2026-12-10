@@ -58,14 +58,27 @@ SOURCES = (("musicbrainz.org", "MusicBrainz"), ("discogs.com", "Discogs"), ("wik
            ("theaudiodb.com", "TheAudioDB"), ("deezer.com", "Deezer"), ("fanart.tv", "fanart.tv"),
            ("coverartarchive.org", "Cover Art Archive"), ("apple.com", "Apple"))
 SLOW = 4            # seconds before an open request shows
-PAUSED = 2          # a sleep this long after a failed reply is a retry; shorter is pacing
+PAUSED = 1          # a sleep this long after a failed reply is its retry; shorter is pacing
 LONG = 10           # a sleep this long with no failed reply before it (a source's own limit) shows too
 RECENT = 5          # a failed reply this recent explains a sleep
 QUIET = 60          # the same warning about one source at most once a minute (to a file)
 STATUS = "NOTES_WIKI_STATUS"    # the status file's path, for track notes
-# (script, function, tries): the copied scripts' retrying requests, and the wiki's own
-RETRIES = (("ids", "Site.get", 6), ("artist_bios", "mb_get", 6), ("artist_bios", "wiki_get", 4),
-           ("wiki.lookups", "sparql", 4))
+def _site_tries(site, url, *args, **kw):
+    """ids.Site.get's tries: MusicBrainz's own count, 6 for other sites."""
+    ab = sys.modules.get("artist_bios")
+    mb = getattr(sys.modules.get("ids"), "MB", "https://musicbrainz.org/")
+    return ab.MB_TRIES if ab is not None and str(url).startswith(mb) else 6
+
+
+def _mb_tries(*args, **kw):
+    ab = sys.modules.get("artist_bios")
+    return ab.MB_TRIES if ab is not None else 6
+
+
+# (script, function, tries): the copied scripts' retrying requests, and the wiki's
+# own; tries is a number, or a function of the call's arguments
+RETRIES = (("ids", "Site.get", _site_tries), ("artist_bios", "mb_get", _mb_tries),
+           ("artist_bios", "wiki_get", 4), ("wiki.lookups", "sparql", 4))
 CLOCKED = ("ids", "artist_bios", "liner_notes", "track_notes", "credits", "translate", "art_fetch",
            "wiki.lookups")
 ITEM = re.compile(r"^\s*(\d+)/(\d+)\s+(.+?)\s*$")
@@ -74,6 +87,7 @@ _lock = threading.Lock()
 _open = {}          # request -> (source, start, thread, ask)
 _tries = {}         # (thread, ask) -> (failed tries so far, first failure's time)
 _fail = {}          # thread -> (source, why, when, ask): its last failed reply
+_retried = {}       # thread -> the failed reply its retry wait was shown for
 _limit = {}         # thread -> tries its retrying function makes
 _pauses = {}        # thread -> (text before the count, until)
 _doing = {}         # thread -> what it's looking up
@@ -169,7 +183,8 @@ def pause(secs, sleep=time.sleep):
     fail = _fail.get(th)
     what = _what(th)
     lead = f"{what} · " if what else ""
-    if fail and now - fail[2] < RECENT and secs >= PAUSED:
+    if fail and now - fail[2] < RECENT and secs >= PAUSED and _retried.get(th) is not fail:
+        _retried[th] = fail                     # one retry wait per failed reply; any more is pacing
         src, why, _, ask = fail
         n, limit = _tries.get((th, ask), (0, 0))[0], _limit.get(th)
         if limit and n >= limit:
@@ -219,7 +234,8 @@ def retried(fn, limit):
     def wrapped(*args, **kw):
         th = threading.get_ident()
         outer = _limit.get(th)
-        _limit[th] = limit
+        tries = limit(*args, **kw) if callable(limit) else limit
+        _limit[th] = tries
         try:
             return fn(*args, **kw)
         finally:
@@ -232,7 +248,7 @@ def retried(fn, limit):
             # given up: all its tries failed, or MusicBrainz was switched off part-way
             sw = getattr(sys.modules.get("artist_bios"), "MB_SWITCH", None)
             off = bool(fail) and fail[0] == "MusicBrainz" and sw is not None and sw.off()
-            if got and (got[0] >= limit or off):
+            if got and (got[0] >= tries or off):
                 src, item = fail[0], _name(_what(th))
                 took = time.time() - got[1]
                 about = f"about {max(1, round(took / 60))} min" if took >= 60 else f"{round(took)} s"

@@ -473,7 +473,7 @@ class MBSwitch:
     Discogs, Wikidata and what's saved. Every RETRY_EVERY seconds one request is
     let through; an answer switches it back on. Whatever was done without it is
     marked and asked again on the next run."""
-    OFF_AFTER = 6
+    OFF_AFTER = 8                  # a busy request's every try (MB_TRIES)
     RETRY_EVERY = 300
 
     def __init__(self, say=print, clock=time.time):
@@ -517,12 +517,15 @@ class MBSwitch:
 
 MB_SWITCH = MBSwitch()
 
-# Waits before MusicBrainz's 2nd to 6th tries of a busy request, in seconds.
-# Its refusals come in short bursts: measured 9 Dec 2026 (272 requests over 5
-# min, 45% refused, bursts averaging 1.7 replies and at most 6), these got a
-# refused request through every time, in 4.7 s on average; 2, 4, 8, 8, 8 got
-# 96% through in 8.3 s.
-MB_WAITS = (2, 3, 4, 4, 4)
+# Waits before MusicBrainz's 2nd to 8th tries of a busy request, in seconds:
+# its normal 1.1 s gap, 7.7 s in all. Its refusals come in short bursts, so a
+# quick retry is as likely to get through as a slow one: measured on 9 and 10
+# Dec 2026 (818 requests, bursts of at most 6 refusals, about 7 s), a retry
+# 1 s after a refusal was refused no more often than any request, and 1.1 s
+# waits got a refused request through soonest (1.5 s on average); longer waits
+# only took longer. Eight tries outlast the longest burst seen.
+MB_WAITS = (1.1,) * 7
+MB_TRIES = len(MB_WAITS) + 1
 
 
 class MBSkipped(requests.RequestException):
@@ -549,7 +552,7 @@ def mb_artist_record(session, mbid):
 def mb_get(session, url, params=None):
     """MusicBrainz allows about one request per second; when it's busy (503) it asks
     clients to slow down, so back off and retry rather than skipping the artist."""
-    for attempt in range(6):
+    for attempt in range(MB_TRIES):
         if not MB_SWITCH.allowed():
             raise MBSkipped("MusicBrainz is busy: skipped for this run")
         wait = _mb_pace[0] - (time.time() - _mb_last[0])
@@ -564,18 +567,15 @@ def mb_get(session, url, params=None):
         if r.status_code not in (503, 429) and r.status_code < 500:
             MB_SWITCH.answered()
             break
-        _mb_pace[0] = min(4.0, _mb_pace[0] + 0.8)       # stay slower from now on
-        if MB_SWITCH.busy() or attempt == 5:
+        if MB_SWITCH.busy() or attempt == MB_TRIES - 1:
             break                                       # switched off, or the last try: no point waiting again
-        # MusicBrainz's Retry-After when it asks for longer, else MB_WAITS (it
-        # says a second or so and is still busy then): about 17 s in all before
-        # giving up. Never more than a minute.
+        # MusicBrainz's Retry-After when it asks for longer, else MB_WAITS: about
+        # 8 s in all before giving up. Never more than a minute.
         try:
             asked = float(r.headers.get("Retry-After", "0") or 0)
         except ValueError:
             asked = 0
         pause = min(max(asked, MB_WAITS[attempt]), 60)
-        pause += random.uniform(0, 1)                   # jitter, so retries don't line up
         why = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", r.text or ""))[:90].strip()
         print(f"     musicbrainz busy, waiting {pause:.0f} s" + (f" ({why})" if why else ""))
         time.sleep(pause)

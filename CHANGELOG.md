@@ -9,6 +9,19 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
 
 ## 10 December 2026
 
+- **A busy MusicBrainz is retried sooner.** When MusicBrainz turns a request
+  away, it's now tried again every 1.1 seconds, up to 8 times in all (about 8
+  seconds), where it waited 2, 3, 4, 4 and 4 seconds between 6 tries (about 17
+  seconds). MusicBrainz is switched off for the run only after 8 refusals in a
+  row. Measured on your PC over two days (818 requests): MusicBrainz turns
+  requests away in short bursts, and waiting longer before trying again
+  didn't help, it only took longer. With these waits a refused request got
+  through in 1.5 seconds on average, against 3.4. On a run with a lot to look
+  up while MusicBrainz is busy, that saves minutes; on a quiet run you won't
+  notice. Artist bios no longer slow down for the rest of the run after one
+  busy reply either. The gap between ordinary requests is unchanged: 1.1
+  seconds, as it has always been. (`NEWHASH`)
+
 - **The run log says why MusicBrainz refused a request, and what was asked.**
   Each "MusicBrainz is busy" line in `Update iPod log.txt` now gives
   MusicBrainz's own reason (overloaded for everyone, its search overloaded,
