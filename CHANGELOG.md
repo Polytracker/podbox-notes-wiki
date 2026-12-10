@@ -14,7 +14,7 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
   MusicBrainz's own reason (overloaded for everyone, its search overloaded,
   or too many requests from this connection) and the full address asked, so
   a run that can't get through shows whether it's MusicBrainz or this PC.
-  Nothing changes on screen or in how the run behaves. (`NEWHASH`)
+  Nothing changes on screen or in how the run behaves. (`c62f888`)
 
 ## 9 December 2026
 
