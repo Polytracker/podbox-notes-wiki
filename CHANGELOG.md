@@ -17,7 +17,7 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
   rebuilds the database on the PC instead of updating it, which clears them
   and keeps play counts, ratings and resume points; the summary's Database
   update line says so. The check reads the database's main file, takes a
-  moment and writes nothing. (`NEWCOMMIT`)
+  moment and writes nothing. (`0eb0821`)
 - **`Install PodBox.bat`: installing a PodBox build is one double-click.**
   It finds the newest build, reads the version to expect from the zip,
   checks the iPod's disk (with `check disk = yes`), unzips the build,
