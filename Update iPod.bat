@@ -87,6 +87,15 @@ echo %HEAD%▸ Database and art cache%OFF%
 call :log "▸ Database and art cache"
 set "TOOLS=%IPOD%\.rockbox\tools"
 set "SAME="
+set "REBUILD="
+rem A changed track leaves its old entry in the database, marked as gone:
+rem once those are more than a tenth, the database is rebuilt instead, which
+rem keeps play counts, ratings and resume points
+if exist "%IPOD%\.rockbox\library\database\database_idx.tcd" (
+    python run_log.py database_check.py %IPOD%\
+    if errorlevel 1 if not errorlevel 2 set "REBUILD=1"
+)
+if defined REBUILD goto :library_update
 if exist "%IPOD%\.rockbox\library\database\database_idx.tcd" (
     python run_log.py liner\library_state.py check %IPOD%\ && set "SAME=1"
 )
@@ -97,10 +106,19 @@ if defined SAME (
     echo %OK%  ✓%OFF% Already up to date: skipped
     goto :library_done
 )
+:library_update
+if defined REBUILD goto :library_rebuild
 echo %DIM%  · Updating the music database%OFF%
 call :log "database_pb.exe started (its own messages show only on screen)"
 "%TOOLS%\database_pb.exe" %IPOD%\
 if errorlevel 1 (set "DBRESULT=FAILED - see messages above") else (set "DBRESULT=done")
+goto :library_db_done
+:library_rebuild
+echo %DIM%  · Rebuilding the music database, to clear its old entries%OFF%
+call :log "database_pb.exe --rebuild started (its own messages show only on screen)"
+"%TOOLS%\database_pb.exe" --rebuild %IPOD%\
+if errorlevel 1 (set "DBRESULT=FAILED - see messages above") else (set "DBRESULT=done - rebuilt to clear old entries")
+:library_db_done
 call :log "database_pb.exe: %DBRESULT%"
 echo %DIM%  · Updating the art cache%OFF%
 call :log "artcache_pb.exe started (its own messages show only on screen)"
@@ -117,7 +135,7 @@ call :log "soundscan.exe started (its own messages show only on screen)"
 if errorlevel 1 (set "SOUNDRESULT=FAILED - see messages above") else (set "SOUNDRESULT=done")
 call :log "soundscan.exe: %SOUNDRESULT%"
 :sound_done
-if "%DBRESULT%%ARTRESULT%"=="donedone" python run_log.py liner\library_state.py save %IPOD%\
+if "%DBRESULT:~0,4%%ARTRESULT%"=="donedone" python run_log.py liner\library_state.py save %IPOD%\
 :library_done
 
 rem The read-only disk check comes last: after chkdsk, Windows reads the iPod's

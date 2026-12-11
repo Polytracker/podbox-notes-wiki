@@ -9,6 +9,15 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
 
 ## 11 December 2026
 
+- **Update iPod rebuilds the iPod's database when it has filled up with old
+  entries.** A track whose file changes gets a new entry in PodBox's
+  database and the old one is only marked as gone, so the database grows
+  with every change (on a Windows PC tested, 7,988 entries for 5,706 tracks).
+  Once more than a tenth of the entries are old ones, the database step
+  rebuilds the database on the PC instead of updating it, which clears them
+  and keeps play counts, ratings and resume points; the summary's Database
+  update line says so. The check reads the database's main file, takes a
+  moment and writes nothing. (`NEWCOMMIT`)
 - **`Install PodBox.bat`: installing a PodBox build is one double-click.**
   It finds the newest build, reads the version to expect from the zip,
   checks the iPod's disk (with `check disk = yes`), unzips the build,

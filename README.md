@@ -83,7 +83,10 @@ desktop shortcut: right-click it, **Send to > Desktop**). In one window it:
    for any artist with no photo anywhere (a cover is replaced as soon as a
    photo turns up);
 4. updates the iPod's database and art cache with PodBox's own tools,
-   skipped when nothing on the iPod has changed since they last ran, and,
+   skipped when nothing on the iPod has changed since they last ran (the
+   database is rebuilt instead of updated once more than a tenth of its
+   entries are old ones left by changed tracks; play counts, ratings and
+   resume points are kept), and,
    with Playlist Engine switched on in PodBox, measures new music for the
    sound analysis (`soundscan`), about a hundred times faster than the iPod
    would; done here, the iPod has none of it to do after it's unplugged;
