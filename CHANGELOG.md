@@ -14,16 +14,16 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
   checks the iPod's disk (with `check disk = yes`), unzips the build,
   checks the version, and then runs Update iPod. It was a script pasted
   into PowerShell with the build's name and version edited in each time.
-  (`COMMIT`)
+  (`e6865fb`)
 - **The iPod is left nothing to do after an install.** With no new music,
   an install now runs Update iPod's database and art cache steps on the PC
   with the new build's tools (`"Update iPod.bat" library`), where it used to
   skip them and leave the iPod to rescan and redraw thumbnails itself after
-  it restarted. (`COMMIT`)
+  it restarted. (`e6865fb`)
 - **Update iPod measures new music for the sound analysis** when Playlist
   Engine is on in PodBox, with PodBox's `soundscan`, about a hundred times
   faster than the iPod does it; the summary has a Sound analysis line.
-  (`COMMIT`)
+  (`e6865fb`)
 
 ## 10 December 2026
 
