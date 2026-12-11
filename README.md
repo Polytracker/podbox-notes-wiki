@@ -83,7 +83,10 @@ desktop shortcut: right-click it, **Send to > Desktop**). In one window it:
    for any artist with no photo anywhere (a cover is replaced as soon as a
    photo turns up);
 4. updates the iPod's database and art cache with PodBox's own tools,
-   skipped when nothing on the iPod has changed since they last ran;
+   skipped when nothing on the iPod has changed since they last ran, and,
+   with Playlist Engine switched on in PodBox, measures new music for the
+   sound analysis (`soundscan`), about a hundred times faster than the iPod
+   would; done here, the iPod has none of it to do after it's unplugged;
 5. with `check disk = yes` in the settings, checks the iPod's disk, read
    only, last of all;
 6. shows a summary, one line per step saying whether it was done,
@@ -118,6 +121,28 @@ starts. Stop it whenever you like (close the window or press Ctrl+C) and run
 it again: it carries on where it left off. After that, a run with nothing new
 takes well under a minute (longer with the disk check on); new music takes a
 few seconds an album.
+
+### Installing a PodBox build
+
+Double-click **`Install PodBox.bat`** in this folder, or give it the build:
+`"Install PodBox.bat" C:\path\to\podbox-....zip`. Left out, it uses the
+newest `podbox-*.zip` in Downloads, `Documents\Claude\podbox-artist-bio` or
+this folder, and reads the version to expect from the zip itself. With the
+iPod plugged in, it:
+
+1. with `check disk = yes`, checks the iPod's disk, read only, and installs
+   nothing if it finds damage;
+2. unzips the build onto the iPod and checks the iPod now reports its
+   version;
+3. rebuilds the database on this PC if a save was left half done;
+4. runs `Update iPod.bat`: all of it when there's new music, the database
+   was rebuilt or `refresh after podbox install = yes`; otherwise only its
+   database, art cache and sound analysis steps, with the new build's tools
+   (`"Update iPod.bat" library`), so the iPod finds nothing to redo when it
+   restarts.
+
+Use a build that comes with its desktop tools (a `-tools` zip); it stops if
+the zip has none, as the iPod would keep older ones.
 
 ### Artist photos
 

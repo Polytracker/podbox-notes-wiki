@@ -5,6 +5,8 @@ rem Updates the iPod in one go: the notes wiki (notes_wiki.py), artist photos,
 rem the iPod's database and art cache, and, when the settings file says so, a
 rem read-only disk check. It finds the iPod by itself; see README.md.
 rem Double-click it, or put a shortcut to it on the desktop.
+rem "Update iPod.bat" library  does only the iPod's database, art cache and
+rem sound analysis (Install PodBox.ps1 runs it so after a new build).
 cd /d "%~dp0"
 set "PYTHONIOENCODING=utf-8"
 rem A full log of the run, every step, in this folder (run_log.py); the one
@@ -46,6 +48,12 @@ del "%TEMP%\update-ipod.txt" >nul 2>&1
 rem Every step below uses this drive, whatever each tool's own settings say
 set "PODBOX_IPOD=%IPOD%"
 
+if /i not "%~1"=="library" goto :full
+set "WIKIRESULT=skipped - database, art cache and sound analysis only"
+set "PHOTORESULT=%WIKIRESULT%"
+set "COVERRESULT=%WIKIRESULT%"
+goto :library
+:full
 python notes_wiki.py
 if errorlevel 1 (set "WIKIRESULT=FAILED - see messages above") else (set "WIKIRESULT=done")
 
@@ -70,6 +78,10 @@ rem The database and art cache are read from the music, the pictures and the
 rem PodBox build. When none of those has changed since both last succeeded,
 rem there's nothing for either to do, and checking takes a second or two
 rem instead of a minute and a half. A missing database is always rebuilt.
+rem Everything PodBox's tools can do here is done here, so the iPod has
+rem nothing of it to do itself after it's unplugged.
+:library
+set "SOUNDRESULT=skipped - Playlist Engine is off on the iPod"
 echo.
 echo %HEAD%▸ Database and art cache%OFF%
 call :log "▸ Database and art cache"
@@ -81,6 +93,7 @@ if exist "%IPOD%\.rockbox\library\database\database_idx.tcd" (
 if defined SAME (
     set "DBRESULT=skipped - nothing changed since the last update"
     set "ARTRESULT=skipped - nothing changed since the last update"
+    set "SOUNDRESULT=skipped - nothing changed since the last update"
     echo %OK%  ✓%OFF% Already up to date: skipped
     goto :library_done
 )
@@ -94,6 +107,16 @@ call :log "artcache_pb.exe started (its own messages show only on screen)"
 "%TOOLS%\artcache_pb.exe" %IPOD%\
 if errorlevel 1 (set "ARTRESULT=FAILED - see messages above") else (set "ARTRESULT=done")
 call :log "artcache_pb.exe: %ARTRESULT%"
+rem The sound analysis Play Similar and the playlist engine use: only tracks
+rem not yet measured, about a hundred times faster than the iPod measures them
+findstr /b /i /c:"playlist engine: on" "%IPOD%\.rockbox\config.cfg" >nul 2>&1
+if errorlevel 1 goto :sound_done
+echo %DIM%  · Measuring new music for the sound analysis%OFF%
+call :log "soundscan.exe started (its own messages show only on screen)"
+"%TOOLS%\soundscan.exe" %IPOD%\
+if errorlevel 1 (set "SOUNDRESULT=FAILED - see messages above") else (set "SOUNDRESULT=done")
+call :log "soundscan.exe: %SOUNDRESULT%"
+:sound_done
 if "%DBRESULT%%ARTRESULT%"=="donedone" python run_log.py liner\library_state.py save %IPOD%\
 :library_done
 
@@ -130,6 +153,7 @@ call :result "Artist photos     " "%PHOTORESULT%"
 call :result "Album covers      " "%COVERRESULT%"
 call :result "Database update   " "%DBRESULT%"
 call :result "Art cache update  " "%ARTRESULT%"
+call :result "Sound analysis    " "%SOUNDRESULT%"
 call :result "Disk check        " "%DISKRESULT%"
 echo %DIM%  · Artists without a photo are listed in "Artists using album cover.txt"%OFF%
 echo %DIM%    and "Artists without photos.txt", in %~dp0liner%OFF%
