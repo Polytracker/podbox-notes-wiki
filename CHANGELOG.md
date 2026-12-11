@@ -12,7 +12,7 @@ To update: `git pull` in this folder (your `Notes Wiki settings.txt` and
 - **Update iPod rebuilds the iPod's database when it has filled up with old
   entries.** A track whose file changes gets a new entry in PodBox's
   database and the old one is only marked as gone, so the database grows
-  with every change (on a Windows PC tested, 7,988 entries for 5,706 tracks).
+  with every change (7,988 entries for 5,706 tracks on the iPod tested).
   Once more than a tenth of the entries are old ones, the database step
   rebuilds the database on the PC instead of updating it, which clears them
   and keeps play counts, ratings and resume points; the summary's Database
